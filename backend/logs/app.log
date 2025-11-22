@@ -1,0 +1,66 @@
+[2025-07-30 18:26:59,104] [ERROR] fastapi_app - 'specialization' is an invalid keyword argument for Patient
+[2025-07-30 18:27:30,742] [INFO] fastapi_app - Doctor created successfully !!!!
+[2025-07-30 18:37:24,546] [ERROR] fastapi_app - 1 validation error for DoctorRead
+department_id
+  Input should be a valid string [type=string_type, input_value=UUID('69e99c73-2ef8-4478-9fdb-ef0782074462'), input_type=UUID]
+    For further information visit https://errors.pydantic.dev/2.11/v/string_type
+[2025-07-30 18:38:33,128] [ERROR] fastapi_app - 1 validation error for DoctorRead
+department_id
+  Input should be a valid string [type=string_type, input_value=UUID('69e99c73-2ef8-4478-9fdb-ef0782074462'), input_type=UUID]
+    For further information visit https://errors.pydantic.dev/2.11/v/string_type
+[2025-07-30 20:16:18,052] [ERROR] fastapi_app - __init__() takes 1 positional argument but 2 were given
+[2025-07-31 19:16:58,268] [ERROR] fastapi_app - Object of type Appointment is not JSON serializable
+[2025-07-31 19:20:15,600] [ERROR] fastapi_app - 1 validation error for AppointmentRead
+  Input should be a valid dictionary or instance of AppointmentRead [type=model_type, input_value=<models.models.Appointmen...t at 0x000001D838278050>, input_type=Appointment]
+    For further information visit https://errors.pydantic.dev/2.11/v/model_type
+[2025-07-31 19:24:30,679] [ERROR] fastapi_app - Object of type UUID is not JSON serializable
+[2025-07-31 19:24:44,250] [ERROR] fastapi_app - Object of type datetime is not JSON serializable
+[2025-07-31 19:25:35,541] [ERROR] fastapi_app - Object of type datetime is not JSON serializable
+[2025-07-31 19:26:09,752] [ERROR] fastapi_app - Object of type datetime is not JSON serializable
+[2025-08-01 19:43:25,215] [ERROR] fastapi_app - 'No time zone found with key Asia/Kolkata'
+[2025-08-01 19:43:27,872] [ERROR] fastapi_app - 'No time zone found with key Asia/Kolkata'
+[2025-08-01 19:49:05,191] [ERROR] fastapi_app - fromisoformat: argument must be str
+[2025-08-01 19:51:13,933] [ERROR] fastapi_app - fromisoformat: argument must be str
+[2025-08-04 18:18:34,174] [INFO] fastapi_app - Doctor created successfully !!!!
+[2025-08-04 18:20:27,405] [WARNING] fastapi_app - Doctor ID generation Failed
+[2025-08-04 18:24:46,276] [ERROR] fastapi_app - invalid literal for int() with base 10: 'string'
+[2025-08-04 18:24:46,282] [WARNING] fastapi_app - Doctor ID generation Failed
+[2025-08-04 18:38:08,403] [INFO] fastapi_app - Doctor created successfully !!!!
+[2025-08-04 18:46:13,186] [ERROR] fastapi_app - module 'datetime' has no attribute 'now'
+[2025-08-04 18:48:20,082] [ERROR] fastapi_app - module 'datetime' has no attribute 'now'
+[2025-08-04 18:49:30,282] [ERROR] fastapi_app - module 'datetime' has no attribute 'now'
+[2025-08-04 18:52:08,088] [ERROR] fastapi_app - module 'datetime' has no attribute 'now'
+[2025-08-13 21:17:33,622] [ERROR] fastapi_app - (psycopg2.errors.InvalidTextRepresentation) invalid input syntax for type integer: "NA"
+LINE 1: ...atement ahjdakjsdh akjsdbkjasd', '100', 99.5, 70, 'NA', '78'...
+                                                             ^
+
+[SQL: INSERT INTO medical_records (id, patient_id, doctor_id, appointment_id, diagnosis, treatment, blood_pressure, temperature, heart_rate, oxygen_saturation, weight, height, created_at) VALUES (%(id)s::UUID, %(patient_id)s::UUID, %(doctor_id)s::UUID, %(appointment_id)s::UUID, %(diagnosis)s, %(treatment)s, %(blood_pressure)s, %(temperature)s, %(heart_rate)s, %(oxygen_saturation)s, %(weight)s, %(height)s, %(created_at)s)]
+[parameters: {'id': UUID('7f19f06c-09bd-4728-bd86-de5f66cb7c31'), 'patient_id': UUID('11111111-1111-1111-1111-555555555555'), 'doctor_id': UUID('11111111-1111-1111-1111-333333333333'), 'appointment_id': UUID('11111111-1111-1111-1111-666666666666'), 'diagnosis': 'testing the new values with the error and it may error out due to the new values comeing into the sytem ', 'treatment': 'an be made into a  new valyes and trewatement ahjdakjsdh akjsdbkjasd', 'blood_pressure': '100', 'temperature': 99.5, 'heart_rate': 70, 'oxygen_saturation': 'NA', 'weight': '78', 'height': '5.7', 'created_at': datetime.datetime(2025, 8, 13, 13, 31, 1, 236263, tzinfo=datetime.timezone.utc)}]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)
+[2025-08-24 18:22:13,240] [ERROR] fastapi_app - 1 validation error for DoctorRead
+doctor_code
+  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.11/v/string_type
+[2025-08-24 18:22:19,883] [ERROR] fastapi_app - 1 validation error for DoctorRead
+doctor_code
+  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.11/v/string_type
+[2025-08-24 18:25:05,652] [ERROR] fastapi_app - 1 validation error for DoctorRead
+doctor_code
+  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.11/v/string_type
+[2025-08-24 18:26:58,632] [ERROR] fastapi_app - 1 validation error for DoctorRead
+doctor_code
+  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.11/v/string_type
+[2025-08-24 18:28:37,150] [ERROR] fastapi_app - 1 validation error for DoctorRead
+doctor_code
+  Input should be a valid string [type=string_type, input_value=None, input_type=NoneType]
+    For further information visit https://errors.pydantic.dev/2.11/v/string_type
+[2025-08-24 18:34:49,257] [ERROR] fastapi_app - Object of type time is not JSON serializable
+[2025-08-24 19:23:23,946] [ERROR] fastapi_app - 'Patient' object has no attribute 'patient_id'
+[2025-08-24 19:28:23,651] [ERROR] fastapi_app - name 'cast' is not defined
+[2025-08-24 19:28:32,326] [ERROR] fastapi_app - name 'cast' is not defined
+[2025-08-24 19:29:50,088] [ERROR] fastapi_app - name 'date' is not defined
+[2025-08-24 19:30:13,249] [ERROR] fastapi_app - 'Patient' object has no attribute 'patient_id'
+[2025-08-24 19:33:08,216] [ERROR] fastapi_app - 'Patient' object has no attribute 'patient_id'
