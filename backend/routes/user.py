@@ -1,956 +1,1493 @@
-from fastapi import status, HTTPException, APIRouter, Depends, Query, Body
-from fastapi.responses import JSONResponse
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from database.database import SessionLocal
-from models.models import User, Role, Permission, RolePermission, UserRole, Department, Appointment
-from schema.schema import *
+# routes/user.py
 from datetime import datetime, timezone, date
-from auth.auth import *
-from sqlalchemy import func, Date, cast, and_
+from typing import List, Optional
+import uuid
+
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Request, Response, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import joinedload, selectinload
-from typing import List
-from config.config import settings
-# from auth.auth import get_user_from_token, decode_access_token, decode_refresh_token
-from utils.helpers import hash_password, verify_hashed_password
-from typing import Any, Dict
-from utils.helpers import flatten_model, get_role_based_model_data
-from utils.serializer import get_staff_user
+from sqlalchemy import func, Date, cast
+
+from auth.auth import (
+    JWT_REFRESH_SECRET, JWT_ALGORITHM,
+    QueryScope, get_scope,
+    create_access_token, create_refresh_token,
+    get_current_user, has_permission, decode_refresh_token,
+)
+from database.database import get_db
+from models.models import (
+    Appointment, Bed, Department, Doctor, LabRecord, Permission,
+    Role, RolePermission, Staff, User, UserRole, UserHospital, Patient,
+)
+from models.enums import ShiftEnum, GenderEnum, BloodGroupEnum
+from schema.schema import (
+    DepartmentCreate, DepartmentRead, DepartmentUpdate,
+    LoginRequest,
+    PermissionCreate, PermissionRead, PermissionUpdate,
+    RoleCreate, RoleRead, RoleUpdate,
+    RolePermissionCreate, RolePermissionUpdate,
+    UserCreate, UserRead, UserUpdate,
+    UserRoleCreate, UserRoleRead, UserRoleUpdate,
+)
+from utils.helpers import hash_password, verify_hashed_password, generate_unique_id
+from utils.activity import log_activity
 from utils.logger import setup_logger
-import sys, os
+import jwt
+
 logger = setup_logger()
-
-# Create a database session
-db = SessionLocal()
-
-# Create an API router
 router = APIRouter()
 
-# Define the OAuth2 password bearer scheme
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/login")
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Helpers
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _resolve_profile(db_user: User):
+    """Returns (profile_type, profile_id) for a user."""
+    if db_user.doctor_profile:
+        return "doctor", str(db_user.doctor_profile.id)
+    if db_user.staff_profile:
+        return "staff", str(db_user.staff_profile.id)
+    if db_user.patient_profile:
+        return "patient", str(db_user.patient_profile.id)
+    return "unknown", None
 
 
-
-@router.post("/refresh")
-def refresh_token(refresh_token: str = Body(..., embed=True)):
-    try:
-        payload = jwt.decode(refresh_token, JWT_REFRESH_SECRET, algorithms=[JWT_ALGORITHM])
-        user_id = payload.get("sub")
-        username = payload.get("username")
-        db_user = db.query(User).filter(User.username == username).first()
-        if not user_id or not db_user:
-            raise HTTPException(status_code=403, detail="Invalid token")
-        access_payload = {
-            "sub": str(db_user.id),
-            "username": db_user.username,
-            "roles": [role.name for role in db_user.role_objects],
-            "is_active": db_user.is_active,
-        }
-        new_access_token = create_access_token(access_payload)
-        new_refresh_token = create_refresh_token({"sub": str(db_user.id), "username": db_user.username})
-        return {
-            "access_token": new_access_token,
-            "refresh_token": new_refresh_token,
-            "token_type": "bearer"
-        }
-    except Exception:
-        raise HTTPException(status_code=403, detail="Invalid refresh token")
+def _resolve_hospital(db: Session, db_user: User) -> Optional[str]:
+    from models.models import Hospital
+    uh = (
+        db.query(UserHospital)
+        .join(Hospital, Hospital.id == UserHospital.hospital_id)
+        .filter(
+            UserHospital.user_id    == db_user.id,
+            UserHospital.is_active  == True,
+            UserHospital.is_deleted == False,
+            Hospital.is_active      == True,
+            Hospital.is_deleted     == False,
+        )
+        .first()
+    )
+    return str(uh.hospital_id) if uh else None
 
 
+def _build_access_payload(db_user: User, hospital_id: Optional[str]) -> dict:
+    profile_type, profile_id = _resolve_profile(db_user)
+    return {
+        "sub":              str(db_user.id),
+        "username":         db_user.username,
+        "hospital_id":      hospital_id,
+        "roles":            db_user.role_objects["roles_list"],
+        "permissions_list": db_user.permissions_object["perm_list"],
+        "is_active":        db_user.is_active,
+        "profile_type":     profile_type,
+        "profile_id":       profile_id,
+    }
 
-@router.post('/api/role',response_model=str,status_code=status.HTTP_201_CREATED)
-async def create_role(role: RoleCreate, 
-                    #   _:None= Depends(has_permission(page="role", action="create"))
-                      ):
-    try:
-        #check role exists or not 
-        role_exists = db.query(Role).filter(Role.name == role.name.lower()).first()
-        if role_exists:
-            return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"error": "Role already exists"})
-        new_role = Role(name=role.name.lower())
-        db.add(new_role)
-        db.commit()
-        db.refresh(new_role)
-        return JSONResponse(status_code=status.HTTP_200_OK, content={"success": "Role Creation is successful"})
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-    
-@router.get('/api/role', response_model=dict, status_code=status.HTTP_200_OK)
-async def get_roles(page: int = Query(1, ge=1), per_page: int = Query(None, ge=1)):
-    try:
-        user_roles_obj = db.query(Role)
-        if per_page:
-            offset = (page - 1) * per_page
-            user_roles = user_roles_obj.offset(offset).limit(per_page).all()
-            total_count = db.query(Role).count()
-            result = [RoleRead.model_validate(role).model_dump(mode='json') for role in user_roles]
-            return JSONResponse(content={'result': result, "total_count": total_count})
-        else:
-            user_roles = user_roles_obj.all()
-            result = [{"id":str(role.id), "name":role.name} for role in user_roles]
-            return JSONResponse(content={'result': result})
-    except Exception as e:
-        return JSONResponse(content={'error': str(e)})
-    
-@router.put('/api/role/{role_id}', response_model=str, status_code=status.HTTP_200_OK)
-async def update_role(role_id: str, role: RoleCreate):
-    try:
-        existing_role = db.query(Role).filter(Role.id == role_id).first()
-        if not existing_role:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found")
-        existing_role.name = role.name
-        db.commit()
-        db.refresh(existing_role)
-        return "Role updated successfully"
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-    
-@router.delete('/api/role/{role_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_role(role_id: str):
-    try:
-        existing_role = db.query(Role).filter(Role.id == role_id).first()
-        if not existing_role:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found")
-        db.delete(existing_role)
-        db.commit()
-        return JSONResponse(status_code=status.HTTP_204_NO_CONTENT, content={"message": "Role deleted successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"error": str(e)})
-    
-    
-@router.post('/api/permission', status_code=status.HTTP_201_CREATED)
-async def create_permission(permission: PermissionCreate):
-    try:
-        result_obj  = db.query(Permission).filter_by(
-            action=permission.action,
-            page=permission.page
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Auth
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/login", status_code=status.HTTP_200_OK)
+async def api_login(
+    response: Response,
+    request:  Request,
+    login:    LoginRequest,
+    db:       Session = Depends(get_db),
+):
+    db_user = (
+        db.query(User)
+        .options(
+            joinedload(User.roles).joinedload(UserRole.role)
+                .joinedload(Role.permissions)
+                .joinedload(RolePermission.permission),
+            joinedload(User.doctor_profile),
+            joinedload(User.staff_profile),
+            joinedload(User.patient_profile),
+        )
+        .filter(User.username == login.username, User.is_deleted == False)
+        .first()
+    )
+    if not db_user:
+        return JSONResponse(status_code=404, content={"error": "User not found"})
+    if not db_user.is_active:
+        return JSONResponse(status_code=403, content={"error": "User is not active"})
+    if not await verify_hashed_password(login.password, db_user.password_hash):
+        return JSONResponse(status_code=403, content={"error": "Invalid credentials"})
+
+    hospital_id = _resolve_hospital(db, db_user)
+    if not hospital_id and "super_admin" not in db_user.role_objects["roles_list"]:
+        return JSONResponse(
+            status_code=403,
+            content={"error": "No active hospital assigned. Contact your administrator."},
+        )
+
+    access_payload = _build_access_payload(db_user, hospital_id)
+    access_token   = create_access_token(access_payload)
+
+    # ★ FIX: include hospital_id in the refresh token payload
+    refresh_token = create_refresh_token({
+        "sub":         str(db_user.id),
+        "username":    db_user.username,
+        "hospital_id": hospital_id,          # ← ADD THIS
+    })
+
+    db_user.last_login_at = datetime.now(timezone.utc)
+    db.commit()
+
+    log_activity(db, db_user.id, "login",
+                 f"User '{db_user.username}' logged in (hospital: {hospital_id})", request)
+
+    response.set_cookie(key="access_token",  value=access_token,  httponly=True, secure=False, samesite="lax", max_age=60 * 15)
+    response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, secure=False, samesite="lax", max_age=60 * 60 * 24 * 7)
+    return {
+        "success":      "Login successful",
+        "hospital_id":  hospital_id,
+        "access_token": access_token,
+    }
+
+
+@router.post("/api/logout", status_code=status.HTTP_200_OK)
+async def api_logout(response: Response):
+    response.delete_cookie("access_token",  samesite="lax")
+    response.delete_cookie("refresh_token", samesite="lax")
+    return {"success": "Logged out"}
+
+
+@router.post("/api/refresh", status_code=status.HTTP_200_OK)
+def refresh_token_endpoint(
+    response:      Response,
+    request:       Request,
+    refresh_token: str     = Cookie(None),
+    access_token:  str     = Cookie(None),   # kept for backward compat, lower priority now
+    db:            Session = Depends(get_db),
+):
+    if not refresh_token:
+        raise HTTPException(status_code=401, detail="No refresh token")
+
+    payload = decode_refresh_token(refresh_token)
+
+    db_user = (
+        db.query(User)
+        .options(
+            joinedload(User.roles).joinedload(UserRole.role)
+                .joinedload(Role.permissions)
+                .joinedload(RolePermission.permission),
+            joinedload(User.doctor_profile),
+            joinedload(User.staff_profile),
+            joinedload(User.patient_profile),
+        )
+        .filter(User.username == payload.get("username"), User.is_deleted == False)
+        .first()
+    )
+    if not db_user:
+        raise HTTPException(status_code=403, detail="User not found")
+
+    roles    = db_user.role_objects["roles_list"]
+    is_super = "super_admin" in roles
+
+    # ★ FIX: Priority order for hospital_id resolution:
+    #
+    #   1. refresh token payload  ← most reliable; survives access token expiry
+    #   2. expired access token   ← fallback for old clients that haven't re-logged-in
+    #   3. fresh DB lookup        ← last resort (may differ from user's active branch)
+    #   4. None                   ← super_admin with no branch selected (ok)
+
+    hospital_id = payload.get("hospital_id")   # ← from refresh token (step 1)
+
+    if not hospital_id and access_token:
+        # Step 2 — try reading the expired access token (old behavior, kept as fallback)
+        try:
+            from auth.auth import JWT_SECRET, JWT_ALGORITHM
+            import jwt as pyjwt
+            old_payload = pyjwt.decode(
+                access_token, JWT_SECRET,
+                algorithms=[JWT_ALGORITHM],
+                options={"verify_exp": False},
+            )
+            hospital_id = old_payload.get("hospital_id")
+        except Exception:
+            hospital_id = None
+
+    if not hospital_id:
+        # Step 3 — DB lookup
+        hospital_id = _resolve_hospital(db, db_user)
+
+    if not hospital_id and not is_super:
+        raise HTTPException(
+            status_code=403,
+            detail="No active hospital assigned. Contact your administrator.",
+        )
+
+    new_access  = create_access_token(_build_access_payload(db_user, hospital_id))
+
+    # ★ FIX: also carry hospital_id forward in the new refresh token
+    new_refresh = create_refresh_token({
+        "sub":         str(db_user.id),
+        "username":    db_user.username,
+        "hospital_id": hospital_id,          # ← keep it alive across rotations
+    })
+
+    response.set_cookie(key="access_token",  value=new_access,  httponly=True, secure=False, samesite="lax", max_age=60 * 15)
+    response.set_cookie(key="refresh_token", value=new_refresh, httponly=True, secure=False, samesite="lax", max_age=60 * 60 * 24 * 7)
+    return {"success": "Token refreshed"}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Hospital switching
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/switch-hospital", status_code=200)
+async def switch_hospital(
+    data:     dict,
+    response: Response,
+    request:  Request,
+    db:       Session = Depends(get_db),
+    user:     User    = Depends(get_current_user),
+):
+    from models.models import Hospital
+
+    target_hospital_id = data.get("hospital_id")
+    if not target_hospital_id:
+        raise HTTPException(status_code=400, detail="hospital_id is required")
+
+    hospital = db.query(Hospital).filter(
+        Hospital.id         == target_hospital_id,
+        Hospital.is_active  == True,
+        Hospital.is_deleted == False,
+    ).first()
+    if not hospital:
+        raise HTTPException(status_code=404, detail="Hospital not found or inactive")
+
+    roles    = getattr(user, "_roles", [])
+    is_super = "super_admin" in roles
+
+    if not is_super:
+        assigned = db.query(UserHospital).filter(
+            UserHospital.user_id     == user.id,
+            UserHospital.hospital_id == hospital.id,
+            UserHospital.is_active   == True,
+            UserHospital.is_deleted  == False,
         ).first()
-        if result_obj:
-            return JSONResponse(content={"error":"Permission Already Created !!!!"})
-        new_permission = Permission(action=permission.action, page=permission.page)
-        db.add(new_permission)
-        db.commit()
-        db.refresh(new_permission)
-        return JSONResponse(content={"success":"Permission Creation is successful"},status_code=status.HTTP_201_CREATED)
-    except SQLAlchemyError as e:
-        print(e)
-        return JSONResponse(content={"error":f"Opps !!!! - {str(e)}"})
-    
-@router.get('/api/permission', status_code=status.HTTP_200_OK)
-async def get_permissions(page: int = Query(1, ge=1), per_page: int = Query(None, ge=1)):
-    try:
-        if per_page:
-            offset = (page - 1) * per_page
-            permissions = db.query(Permission).offset(offset).limit(per_page).all()
-            total_count = db.query(Permission).count()
-            result = [PermissionRead.model_validate(permission).model_dump(mode='json') for permission in permissions]
-            return JSONResponse(content={'result': result, "total_count": total_count})
-        else:
-            permissions = db.query(Permission).all()
-            result =[{"id":str(permission.id),"permission":f"{permission.page}-{permission.action}"} for permission in permissions ]
-            return JSONResponse(content={'result': result})
-    except Exception as e:
-        return JSONResponse(content={'error': str(e)})
+        if not assigned:
+            raise HTTPException(
+                status_code=403,
+                detail="You are not assigned to this hospital.",
+            )
 
-@router.put('/api/permission/{permission_id}', status_code=status.HTTP_200_OK)
-async def update_permission(permission_id: str, permission: PermissionUpdate):
-    try:
-        existing_permission = db.query(Permission).filter(Permission.id == permission_id).first()
-        if not existing_permission:
-            return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"success":"Permission not found"})
-        existing_permission.action = permission.action
-        existing_permission.page = permission.page
-        db.commit()
-        db.refresh(existing_permission)
-        return JSONResponse(content={"success":"Permission updated successfully"},status_code=status.HTTP_200_OK)
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-    
-@router.delete('/api/permission/{permission_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_permission(permission_id: str):
-    try:
-        existing_permission = db.query(Permission).filter(Permission.id == permission_id).first()
-        if not existing_permission:
-            return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"error":"Permission not found"})
-        db.delete(existing_permission)
-        db.commit()
-        return JSONResponse(status_code=status.HTTP_204_NO_CONTENT, content={"message": "Permission deleted successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"error": str(e)})   
-
-@router.post('/api/role/permission', response_model=str, status_code=status.HTTP_201_CREATED)
-async def assign_permission_to_role(permissions: RolePermissionCreate):
-    try:
-        role = db.query(Role).filter(Role.id == permissions.role_id).first()
-        permission = db.query(Permission).filter(Permission.id == permissions.permission_id).first()
-        
-        if not role or not permission:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role or Permission not found")
-        rol_per_obj = (
-            db.query(RolePermission)
-            .filter(and_(
-                RolePermission.role_id == permissions.role_id,
-                RolePermission.permission_id == permissions.permission_id
-            ))
-            .first()
+    db_user = (
+        db.query(User)
+        .options(
+            joinedload(User.roles).joinedload(UserRole.role)
+                .joinedload(Role.permissions)
+                .joinedload(RolePermission.permission),
+            joinedload(User.doctor_profile),
+            joinedload(User.staff_profile),
+            joinedload(User.patient_profile),
         )
-        if rol_per_obj:
-            return JSONResponse({"error":"Role Permission Already exists!!!!!!"})
-        role_permission = RolePermission(role_id=role.id, permission_id=permission.id)
-        db.add(role_permission)
-        db.commit()
-        return JSONResponse({"success":"Permission assigned to role successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-    
-@router.get('/api/role/permission', response_model=dict, status_code=status.HTTP_200_OK)
-async def get_role_permissions(page: int = Query(1, ge=1), per_page: int = Query(10, ge=1)):
-    try:
-        offset = (page - 1) * per_page
-        role_permissions = db.query(RolePermission)\
-            .options(joinedload(RolePermission.role),joinedload(RolePermission.permission))\
-            .offset(offset).limit(per_page).all()
-        total_count = db.query(RolePermission).count()
-        
-        result = [{"id":str(rp.id),
-                   "role_name":rp.role.name,
-                   "permission":f"{rp.permission.page}-{rp.permission.action}",
-                   "role_id":str(rp.role.id),
-                   "permission_id":str(rp.permission.id)}
-                  for rp in role_permissions]
-        return JSONResponse(content={'result': result, "total_count": total_count})
-    except Exception as e:
-        return JSONResponse(content={'error': str(e)})
+        .filter(User.id == user.id, User.is_deleted == False)
+        .first()
+    )
 
-@router.put('/api/role/permission/{role_permission_id}', response_model=str, status_code=status.HTTP_200_OK)
-async def update_role_permission(role_permission_id: str, role_permission: RolePermissionUpdate):
+    new_access = create_access_token(
+        _build_access_payload(db_user, str(hospital.id))
+    )
+    # ★ FIX: rotate refresh token with the new hospital_id baked in
+    new_refresh = create_refresh_token({
+        "sub":         str(db_user.id),
+        "username":    db_user.username,
+        "hospital_id": str(hospital.id),     # ← ADD THIS
+    })
+
+    response.set_cookie(
+        key="access_token", value=new_access,
+        httponly=True, secure=False, samesite="lax", max_age=60 * 15,
+    )
+    # ★ FIX: write the new refresh token cookie too
+    response.set_cookie(
+        key="refresh_token", value=new_refresh,
+        httponly=True, secure=False, samesite="lax", max_age=60 * 60 * 24 * 7,
+    )
+
+    log_activity(db, user.id, "switch_hospital",
+                 f"Switched to hospital '{hospital.name}'", request)
+
+    return {
+        "success":       f"Switched to {hospital.name}",
+        "hospital_id":   str(hospital.id),
+        "hospital_name": hospital.name,
+    }
+
+@router.get("/api/hospitals", status_code=200)
+async def list_hospitals(
+    db:   Session = Depends(get_db),
+    user: User    = Depends(get_current_user),
+):
+    from models.models import Hospital
+
+    # Reload user with roles so role_objects is accurate
+    db_user = (
+        db.query(User)
+        .options(
+            joinedload(User.roles).joinedload(UserRole.role),
+        )
+        .filter(User.id == user.id, User.is_deleted == False)
+        .first()
+    )
+    roles    = db_user.role_objects["roles_list"] if db_user else []
+    is_super = "super_admin" in roles
+
+    if is_super:
+        hospitals = (
+            db.query(Hospital)
+            .filter(Hospital.is_active == True, Hospital.is_deleted == False)
+            .order_by(Hospital.name).all()
+        )
+    else:
+        hospitals = (
+            db.query(Hospital)
+            .join(UserHospital, UserHospital.hospital_id == Hospital.id)
+            .filter(
+                UserHospital.user_id   == user.id,
+                UserHospital.is_active == True,
+                Hospital.is_active     == True,
+                Hospital.is_deleted    == False,
+            )
+            .order_by(Hospital.name).all()
+        )
+
+    return {"result": [{"id": str(h.id), "name": h.name} for h in hospitals]}
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Users — simple (existing, unchanged)
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/user", status_code=status.HTTP_201_CREATED)
+async def create_user(
+    user:    UserCreate,
+    request: Request,
+    db:      Session = Depends(get_db),
+):
     try:
-        existing_role_permission = db.query(RolePermission).filter(RolePermission.id == role_permission_id).first()
-        if not existing_role_permission:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role Permission not found")
-        
-        existing_role_permission.role_id = role_permission.role_id
-        existing_role_permission.permission_id = role_permission.permission_id
-        db.commit()
-        db.refresh(existing_role_permission)
-        return "Role Permission updated successfully"
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-    
-@router.delete('/api/role/permission/{role_permission_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_role_permission(role_permission_id: str):
-    try:
-        existing_role_permission = db.query(RolePermission).filter(RolePermission.id == role_permission_id).first()
-        if not existing_role_permission:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role Permission not found")
-        
-        db.delete(existing_role_permission)
-        db.commit()
-        return JSONResponse(status_code=status.HTTP_204_NO_CONTENT, content={"message": "Role Permission deleted successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"error": str(e)})
-    
-@router.post('/api/user', response_model=str, status_code=status.HTTP_201_CREATED)
-async def create_user(user: UserCreate):
-    try:
-        # Hash the user's password
-        hashed_password = await hash_password(user.password)
+        if db.query(User).filter(User.username == user.username, User.is_deleted == False).first():
+            raise HTTPException(status_code=400, detail="Username already exists")
         new_user = User(
-            username=user.username,
-            password_hash=hashed_password,
-            is_active=True,
-            created_at=datetime.now(timezone.utc)  # Use UTC timezone
+            username      = user.username,
+            full_name     = user.full_name,
+            email         = user.email,
+            password_hash = await hash_password(user.password),
+            is_active     = True,
         )
-        
-        # Check if a user with the same username already exists
-        db_item = db.query(User).filter(User.username == new_user.username).first()
-        
-        if db_item is not None:
-            raise HTTPException(status_code=400, detail="User with the username already exists")
-        
-        # Add the new user to the database
         db.add(new_user)
         db.commit()
         db.refresh(new_user)
-        
-        return "User Creation is successful"
+        return JSONResponse(status_code=201, content={"success": "User created successfully", "id": str(new_user.id)})
+    except HTTPException:
+        raise
     except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-    
-@router.get('/api/user/list', response_model=dict, status_code=status.HTTP_200_OK)
-async def get_users(page: int = Query(1, ge=1), per_page: int = Query(30, ge=1)):
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/user/list", status_code=status.HTTP_200_OK)
+async def get_users(
+    page:     int           = Query(1, ge=1),
+    per_page: int           = Query(30, ge=1),
+    search:   Optional[str] = Query(None),
+    db:       Session       = Depends(get_db),
+    scope:    QueryScope    = Depends(get_scope),
+):
     try:
         offset = (page - 1) * per_page
-        users = (
-            db.query(User)
-            .options(
-                joinedload(User.roles).joinedload(UserRole.role).joinedload(Role.permissions).joinedload(RolePermission.permission)
+        base_q = db.query(User).filter(User.is_deleted == False)
+
+        if not scope.is_super_admin:
+            hospital_user_ids = (
+                db.query(UserHospital.user_id)
+                .filter(
+                    UserHospital.hospital_id == scope.hospital_id,
+                    UserHospital.is_deleted  == False,
+                )
+                .subquery()
             )
-            .offset(offset)
-            .limit(per_page)
-            .all()
+            base_q = base_q.filter(User.id.in_(hospital_user_ids))
+
+        if search and search.strip():
+            q = f"%{search.strip().lower()}%"
+            base_q = base_q.filter(
+                func.lower(User.username).like(q)
+                | func.lower(func.coalesce(User.full_name, "")).like(q)
+                | func.lower(func.coalesce(User.email,     "")).like(q)
+            )
+
+        total = base_q.count()
+        users = (
+            base_q
+            .options(
+                joinedload(User.roles)
+                .joinedload(UserRole.role)
+                .joinedload(Role.permissions)
+                .joinedload(RolePermission.permission)
+            )
+            .offset(offset).limit(per_page).all()
         )
-        total_count = db.query(User).count()
-
         result = []
-        for user in users:
-            # Use the properties you defined for roles and permissions
-            user_roles = user.role_objects
-            user_permissions = user.permissions_object
-
-            # Build a dict for UserRead, replacing roles and permissions with the correct objects
-            user_dict = {**user.__dict__, "roles": user_roles, "permissions": user_permissions}
-            # Validate and dump as JSON
-            user_data = UserRead.model_validate(user_dict).model_dump(mode='json')
-            result.append(user_data)
-
-        return JSONResponse(content={'result': result, "total_count": total_count})
+        for u in users:
+            d = {
+                **u.__dict__,
+                "roles":            u.role_objects["roles"],
+                "roles_list":       u.role_objects["roles_list"],
+                "permissions_list": u.permissions_object["perm_list"],
+            }
+            result.append(UserRead.model_validate(d).model_dump(mode="json"))
+        return JSONResponse(content={"result": result, "total_count": total})
     except Exception as e:
-        return JSONResponse(content={'error': str(e)})
+        db.rollback()
+        return JSONResponse(content={"error": str(e)})
 
-@router.put('/api/user/{user_id}', response_model=str, status_code=status.HTTP_200_OK)
-async def update_user(user_id: str, user: UserUpdate): 
+
+@router.get("/api/hospital/{hospital_id}", status_code=200)
+async def get_hospital(
+    hospital_id: str,
+    db:          Session = Depends(get_db),
+    _:           User    = Depends(get_current_user),
+):
+    from models.models import Hospital
+    h = db.query(Hospital).filter(
+        Hospital.id         == hospital_id,
+        Hospital.is_deleted == False,
+    ).first()
+    if not h:
+        raise HTTPException(status_code=404, detail="Hospital not found")
+    return {"result": {"id": str(h.id), "name": h.name}}
+
+
+@router.put("/api/user/{user_id}", status_code=status.HTTP_200_OK)
+async def update_user(
+    user_id: str,
+    user:    UserUpdate,
+    request: Request,
+    db:      Session = Depends(get_db),
+    current: User    = Depends(get_current_user),
+):
     try:
-        existing_user = db.query(User).filter(User.id == user_id).first()
-        if not existing_user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-        
-        # Update user details
-        existing_user.username = user.username
-        if user.password:
-            existing_user.password_hash = await hash_password(user.password)
-        existing_user.is_active= user.is_active
+        obj = db.query(User).filter(User.id == user_id, User.is_deleted == False).first()
+        if not obj:
+            raise HTTPException(status_code=404, detail="User not found")
+        update_data = user.model_dump(exclude_unset=True)
+        if "password" in update_data:
+            obj.password_hash = await hash_password(update_data.pop("password"))
+        for key, value in update_data.items():
+            setattr(obj, key, value)
         db.commit()
-        db.refresh(existing_user)
-        return "User updated successfully"
+        db.refresh(obj)
+        log_activity(db, current.id, "update_user", f"Updated user '{obj.username}'", request)
+        return JSONResponse(content={"success": "User updated successfully"})
+    except HTTPException:
+        raise
     except SQLAlchemyError as e:
-        print(e)
-        return str(e)
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
 
-@router.get('/api/user', response_model=dict, status_code=status.HTTP_200_OK)
-async def get_user(user: User = Depends(get_current_user),):
+
+@router.delete("/api/user/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: str,
+    request: Request,
+    db:      Session = Depends(get_db),
+    current: User    = Depends(get_current_user),
+):
     try:
-        user = (
+        obj = db.query(User).filter(User.id == user_id, User.is_deleted == False).first()
+        if not obj:
+            raise HTTPException(status_code=404, detail="User not found")
+        username = obj.username
+        db.delete(obj)
+        db.commit()
+        log_activity(db, current.id, "delete_user", f"Deleted user '{username}'", request)
+    except HTTPException:
+        raise
+    except SQLAlchemyError as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/me", status_code=status.HTTP_200_OK)
+async def get_me(
+    user: User    = Depends(get_current_user),
+    db:   Session = Depends(get_db),
+):
+    try:
+        u = (
             db.query(User)
             .options(
-                joinedload(User.roles).joinedload(UserRole.role).joinedload(Role.permissions).joinedload(RolePermission.permission),
+                joinedload(User.roles).joinedload(UserRole.role)
+                    .joinedload(Role.permissions)
+                    .joinedload(RolePermission.permission),
                 joinedload(User.doctor_profile),
                 joinedload(User.staff_profile),
                 joinedload(User.patient_profile),
             )
-            .filter(User.id == user.id)
+            .filter(User.id == user.id, User.is_deleted == False)
             .first()
         )
-        if not user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        if not u:
+            raise HTTPException(status_code=404, detail="User not found")
 
-        if user.doctor_profile:
-            user_type = "doctor"
-            profile_id = str(user.doctor_profile.id)
-        elif user.staff_profile:
-            user_type = "staff"
-            profile_id = str(user.staff_profile.id)
-        elif user.patient_profile:
-            user_type = "patient"
-            profile_id = str(user.patient_profile.id)
-        else:
-            user_type = "unknown"
-            profile_id = None
-            
-        user_roles = user.role_objects
-        user_permissions = user.permissions_object
+        profile_type, profile_id = _resolve_profile(u)
+        hospital_id = getattr(user, "_hospital_id", None)
 
-        # Build a dict for UserRead, replacing roles and permissions with the correct objects
-        user_dict = {
-            **user.__dict__,
-            "roles": user_roles,
-            "permissions": user_permissions,
-            "profile_type": user_type,
-            "profile_id": profile_id
+        d = {
+            **u.__dict__,
+            "roles":            u.role_objects["roles"],
+            "roles_list":       u.role_objects["roles_list"],
+            "permissions":      u.permissions_object["perms"],
+            "permissions_list": u.permissions_object["perm_list"],
+            "profile_type":     profile_type,
+            "profile_id":       profile_id,
+            "hospital_id":      hospital_id,
         }
-
-        # Validate and dump as JSON
-        user_data = UserRead.model_validate(user_dict).model_dump(mode='json')
-        return JSONResponse(status_code=status.HTTP_200_OK, content={"result": user_data})
+        return JSONResponse(content={"result": UserRead.model_validate(d).model_dump(mode="json")})
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-        
-@router.delete('/api/user/{user_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_user(user_id: str):    
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Users — full wizard (new)
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/users/create-full", status_code=201)
+async def create_user_full(
+    data:    dict,
+    request: Request,
+    scope:   QueryScope = Depends(get_scope),
+    db:      Session    = Depends(get_db),
+    user:    User       = Depends(get_current_user),
+):
+    """
+    Full user creation — handles account + profile + branch access + roles
+    in a single atomic transaction.
+
+    Supports:
+      profile_type: "doctor" | "staff" | "patient" | null (admin)
+      link_doctor_id / link_staff_id / link_patient_id  → link existing profile
+      doctor{} / staff{} / patient{}                    → create new profile
+    """
+    if not data.get("username"):
+        return JSONResponse(status_code=400, content={"error": "username is required"})
+    if not data.get("password"):
+        return JSONResponse(status_code=400, content={"error": "password is required"})
+
+    if db.query(User).filter(User.username == data["username"], User.is_deleted == False).first():
+        return JSONResponse(status_code=409, content={"error": "Username already taken"})
+    if data.get("email"):
+        if db.query(User).filter(User.email == data["email"], User.is_deleted == False).first():
+            return JSONResponse(status_code=409, content={"error": "Email already in use"})
+
     try:
-        existing_user = db.query(User).filter(User.id == user_id).first()
-        if not existing_user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-        
-        db.delete(existing_user)
+        # ── 1. Create User account ────────────────────────────────────────────
+        new_user = User(
+            username      = data["username"],
+            password_hash = await hash_password(data["password"]),
+            full_name     = data.get("full_name") or None,
+            email         = data.get("email")     or None,
+            is_active     = bool(data.get("is_active", True)),
+        )
+        db.add(new_user)
+        db.flush()
+
+        # ── 2. Assign global roles ────────────────────────────────────────────
+        for role_id in (data.get("role_ids") or []):
+            role = db.query(Role).filter(Role.id == role_id, Role.is_deleted == False).first()
+            if role:
+                db.add(UserRole(user_id=new_user.id, role_id=role.id))
+
+        # ── 3. Assign hospital branches ───────────────────────────────────────
+        for h_assign in (data.get("hospitals") or []):
+            h_id = h_assign.get("hospital_id")
+            if not h_id:
+                continue
+            from models.models import Hospital
+            hospital = db.query(Hospital).filter(
+                Hospital.id         == h_id,
+                Hospital.is_deleted == False,
+            ).first()
+            if not hospital:
+                continue
+            db.add(UserHospital(
+                user_id     = new_user.id,
+                hospital_id = uuid.UUID(str(h_id)),
+                role_id     = uuid.UUID(str(h_assign["role_id"])) if h_assign.get("role_id") else None,
+                is_active   = bool(h_assign.get("is_active", True)),
+            ))
+
+        # ── 4. Profile ────────────────────────────────────────────────────────
+        profile_type = data.get("profile_type")
+        profile_id   = None
+
+        if profile_type == "doctor":
+            link_id = data.get("link_doctor_id")
+            if link_id:
+                doctor = db.query(Doctor).filter(
+                    Doctor.id == link_id, Doctor.is_deleted == False,
+                ).first()
+                if not doctor:
+                    return JSONResponse(status_code=404, content={"error": "Doctor not found"})
+                if doctor.user_id:
+                    return JSONResponse(status_code=409, content={"error": "Doctor already has a user account"})
+                doctor.user_id = new_user.id
+                profile_id = str(doctor.id)
+            else:
+                d = data.get("doctor", {})
+                if not d.get("hospital_id"):
+                    return JSONResponse(status_code=400, content={"error": "doctor.hospital_id is required"})
+                if not d.get("name"):
+                    return JSONResponse(status_code=400, content={"error": "doctor.name is required"})
+                doctor_code, ok = generate_unique_id(db, Doctor, "doctor")
+                if not ok:
+                    raise Exception("Failed to generate doctor code")
+                doctor = Doctor(
+                    hospital_id      = uuid.UUID(str(d["hospital_id"])),
+                    user_id          = new_user.id,
+                    name             = d["name"],
+                    specialization   = d.get("specialization")   or None,
+                    qualification    = d.get("qualification")    or None,
+                    doctor_code      = doctor_code,
+                    phone            = d.get("phone")            or None,
+                    email            = d.get("email")            or None,
+                    consultation_fee = d.get("consultation_fee"),
+                    department_id    = uuid.UUID(str(d["department_id"])) if d.get("department_id") else None,
+                    is_active        = True,
+                )
+                db.add(doctor)
+                db.flush()
+                profile_id = str(doctor.id)
+
+        elif profile_type == "staff":
+            link_id = data.get("link_staff_id")
+            if link_id:
+                staff = db.query(Staff).filter(
+                    Staff.id == link_id, Staff.is_deleted == False,
+                ).first()
+                if not staff:
+                    return JSONResponse(status_code=404, content={"error": "Staff not found"})
+                if staff.user_id:
+                    return JSONResponse(status_code=409, content={"error": "Staff already has a user account"})
+                staff.user_id = new_user.id
+                profile_id = str(staff.id)
+            else:
+                s = data.get("staff", {})
+                if not s.get("hospital_id"):
+                    return JSONResponse(status_code=400, content={"error": "staff.hospital_id is required"})
+                if not s.get("name"):
+                    return JSONResponse(status_code=400, content={"error": "staff.name is required"})
+                staff_code, ok = generate_unique_id(db, Staff, "staff")
+                if not ok:
+                    raise Exception("Failed to generate staff code")
+                shift = None
+                if s.get("shift"):
+                    try:   shift = ShiftEnum(s["shift"])
+                    except ValueError: pass
+                staff = Staff(
+                    hospital_id   = uuid.UUID(str(s["hospital_id"])),
+                    user_id       = new_user.id,
+                    name          = s["name"],
+                    designation   = s.get("designation") or None,
+                    staff_code    = staff_code,
+                    phone         = s.get("phone")        or None,
+                    email         = s.get("email")        or None,
+                    shift         = shift,
+                    joined_at     = datetime.now(timezone.utc),
+                    department_id = uuid.UUID(str(s["department_id"])) if s.get("department_id") else None,
+                    is_active     = True,
+                )
+                db.add(staff)
+                db.flush()
+                profile_id = str(staff.id)
+
+        elif profile_type == "patient":
+            link_id = data.get("link_patient_id")
+            if link_id:
+                patient = db.query(Patient).filter(
+                    Patient.id == link_id, Patient.is_deleted == False,
+                ).first()
+                if not patient:
+                    return JSONResponse(status_code=404, content={"error": "Patient not found"})
+                if patient.user_id:
+                    return JSONResponse(status_code=409, content={"error": "Patient already has a user account"})
+                patient.user_id = new_user.id
+                profile_id = str(patient.id)
+            else:
+                p = data.get("patient", {})
+                if not p.get("hospital_id"):
+                    return JSONResponse(status_code=400, content={"error": "patient.hospital_id is required"})
+                if not p.get("name"):
+                    return JSONResponse(status_code=400, content={"error": "patient.name is required"})
+                patient_code, ok = generate_unique_id(db, Patient, "patient")
+                if not ok:
+                    raise Exception("Failed to generate patient code")
+                gender      = None
+                blood_group = None
+                if p.get("gender"):
+                    try:   gender = GenderEnum(p["gender"])
+                    except ValueError: pass
+                if p.get("blood_group"):
+                    try:   blood_group = BloodGroupEnum(p["blood_group"])
+                    except ValueError: pass
+                from datetime import date as date_type
+                patient = Patient(
+                    hospital_id       = uuid.UUID(str(p["hospital_id"])),
+                    user_id           = new_user.id,
+                    name              = p["name"],
+                    patient_code      = patient_code,
+                    date_of_birth     = date_type.fromisoformat(p["date_of_birth"]) if p.get("date_of_birth") else None,
+                    gender            = gender,
+                    blood_group       = blood_group,
+                    phone             = p.get("phone")             or None,
+                    emergency_contact = p.get("emergency_contact") or None,
+                    address           = p.get("address")           or None,
+                    allergies         = p.get("allergies")         or None,
+                    notes             = p.get("notes")             or None,
+                    is_active         = True,
+                )
+                db.add(patient)
+                db.flush()
+                profile_id = str(patient.id)
+
         db.commit()
-        return JSONResponse(status_code=status.HTTP_204_NO_CONTENT, content={"message": "User deleted successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"error": str(e)})
+        log_activity(db, user.id, "create_user_full",
+                     f"Created {profile_type or 'admin'} user '{new_user.username}'",
+                     request, scope.hospital_id)
 
-@router.post('/api/user/role', response_model=str, status_code=status.HTTP_201_CREATED)
-async def assign_role_to_user(user_role: UserRoleCreate):
+        return JSONResponse(status_code=201, content={
+            "success":      "User created",
+            "id":           str(new_user.id),
+            "profile_type": profile_type,
+            "profile_id":   profile_id,
+        })
+
+    except Exception as e:
+        db.rollback()
+        logger.error(f"create_user_full error: {e}")
+        raise HTTPException(500, str(e))
+
+@router.post("/api/users/add-profile", status_code=200)
+async def add_profile_to_user(
+    data:    dict,
+    request: Request,
+    scope:   QueryScope = Depends(get_scope),
+    db:      Session    = Depends(get_db),
+    user:    User       = Depends(get_current_user),
+):
+    """Add or link a profile to an existing user who has none."""
+    user_id      = data.get("user_id")
+    profile_type = data.get("profile_type")
+
+    target = db.query(User).filter(
+        User.id == user_id, User.is_deleted == False
+    ).first()
+    if not target:
+        raise HTTPException(404, "User not found")
+
+    # Check user doesn't already have this profile type
+    if profile_type == "doctor"  and target.doctor_profile:
+        return JSONResponse(status_code=409, content={"error": "User already has a doctor profile"})
+    if profile_type == "staff"   and target.staff_profile:
+        return JSONResponse(status_code=409, content={"error": "User already has a staff profile"})
+    if profile_type == "patient" and target.patient_profile:
+        return JSONResponse(status_code=409, content={"error": "User already has a patient profile"})
+
     try:
-        # Check if the user and role exist
-        user = db.query(User).filter(User.id == user_role.user_id).first()
-        role = db.query(Role).filter(Role.id == user_role.role_id).first()
-        if not user or not role:
-            return JSONResponse(content={"error":"User or Role not found"})
-            # raise HTTPException(status_code=404, detail="User or Role not found")
+        profile_id = None
 
-        # Check if the user-role assignment already exists
-        user_role_exists = db.query(UserRole).filter(
-            UserRole.user_id == user_role.user_id, UserRole.role_id == user_role.role_id
+        if profile_type == "doctor":
+            link_id = data.get("link_doctor_id")
+            if link_id:
+                doc = db.query(Doctor).filter(Doctor.id == link_id, Doctor.is_deleted == False).first()
+                if not doc:
+                    raise HTTPException(404, "Doctor not found")
+                if doc.user_id:
+                    return JSONResponse(status_code=409, content={"error": "Doctor already linked to another user"})
+                doc.user_id = target.id
+                profile_id  = str(doc.id)
+            else:
+                d = data.get("doctor", {})
+                if not d.get("hospital_id") or not d.get("name"):
+                    return JSONResponse(status_code=400, content={"error": "doctor.name and doctor.hospital_id required"})
+                code, ok = generate_unique_id(db, Doctor, "doctor")
+                if not ok: raise Exception("Failed to generate doctor code")
+                doc = Doctor(
+                    hospital_id      = uuid.UUID(str(d["hospital_id"])),
+                    user_id          = target.id,
+                    name             = d["name"],
+                    doctor_code      = code,
+                    specialization   = d.get("specialization")   or None,
+                    qualification    = d.get("qualification")    or None,
+                    phone            = d.get("phone")            or None,
+                    email            = d.get("email")            or None,
+                    consultation_fee = d.get("consultation_fee"),
+                    department_id    = uuid.UUID(str(d["department_id"])) if d.get("department_id") else None,
+                    is_active        = True,
+                )
+                db.add(doc); db.flush()
+                profile_id = str(doc.id)
+
+        elif profile_type == "staff":
+            link_id = data.get("link_staff_id")
+            if link_id:
+                stf = db.query(Staff).filter(Staff.id == link_id, Staff.is_deleted == False).first()
+                if not stf:
+                    raise HTTPException(404, "Staff not found")
+                if stf.user_id:
+                    return JSONResponse(status_code=409, content={"error": "Staff already linked to another user"})
+                stf.user_id = target.id
+                profile_id  = str(stf.id)
+            else:
+                s = data.get("staff", {})
+                if not s.get("hospital_id") or not s.get("name"):
+                    return JSONResponse(status_code=400, content={"error": "staff.name and staff.hospital_id required"})
+                code, ok = generate_unique_id(db, Staff, "staff")
+                if not ok: raise Exception("Failed to generate staff code")
+                shift = None
+                if s.get("shift"):
+                    try: shift = ShiftEnum(s["shift"])
+                    except ValueError: pass
+                stf = Staff(
+                    hospital_id   = uuid.UUID(str(s["hospital_id"])),
+                    user_id       = target.id,
+                    name          = s["name"],
+                    staff_code    = code,
+                    designation   = s.get("designation") or None,
+                    phone         = s.get("phone")        or None,
+                    email         = s.get("email")        or None,
+                    shift         = shift,
+                    joined_at     = datetime.now(timezone.utc),
+                    department_id = uuid.UUID(str(s["department_id"])) if s.get("department_id") else None,
+                    is_active     = True,
+                )
+                db.add(stf); db.flush()
+                profile_id = str(stf.id)
+
+        elif profile_type == "patient":
+            link_id = data.get("link_patient_id")
+            if link_id:
+                pat = db.query(Patient).filter(Patient.id == link_id, Patient.is_deleted == False).first()
+                if not pat:
+                    raise HTTPException(404, "Patient not found")
+                if pat.user_id:
+                    return JSONResponse(status_code=409, content={"error": "Patient already linked to another user"})
+                pat.user_id = target.id
+                profile_id  = str(pat.id)
+            else:
+                p = data.get("patient", {})
+                if not p.get("hospital_id") or not p.get("name"):
+                    return JSONResponse(status_code=400, content={"error": "patient.name and patient.hospital_id required"})
+                code, ok = generate_unique_id(db, Patient, "patient")
+                if not ok: raise Exception("Failed to generate patient code")
+                from datetime import date as date_type
+                gender = blood_group = None
+                if p.get("gender"):
+                    try: gender = GenderEnum(p["gender"])
+                    except ValueError: pass
+                if p.get("blood_group"):
+                    try: blood_group = BloodGroupEnum(p["blood_group"])
+                    except ValueError: pass
+                pat = Patient(
+                    hospital_id       = uuid.UUID(str(p["hospital_id"])),
+                    user_id           = target.id,
+                    name              = p["name"],
+                    patient_code      = code,
+                    date_of_birth     = date_type.fromisoformat(p["date_of_birth"]) if p.get("date_of_birth") else None,
+                    gender            = gender,
+                    blood_group       = blood_group,
+                    phone             = p.get("phone")             or None,
+                    emergency_contact = p.get("emergency_contact") or None,
+                    is_active         = True,
+                )
+                db.add(pat); db.flush()
+                profile_id = str(pat.id)
+
+        db.commit()
+        log_activity(db, user.id, "add_profile",
+                     f"Added {profile_type} profile to user {target.username}", request, scope.hospital_id)
+        return JSONResponse({"success": "Profile added", "profile_type": profile_type, "profile_id": profile_id})
+
+    except Exception as e:
+        db.rollback()
+        logger.error(f"add_profile error: {e}")
+        raise HTTPException(500, str(e))
+
+
+
+@router.get("/api/users/list", status_code=200)
+async def list_users_full(
+    scope:              QueryScope    = Depends(get_scope),
+    db:                 Session       = Depends(get_db),
+    user:               User          = Depends(get_current_user),
+    page:               int           = Query(1, ge=1),
+    per_page:           int           = Query(20, ge=1, le=100),
+    search:             Optional[str] = Query(None),
+    profile_type:       Optional[str] = Query(None),
+    hospital_id:        Optional[str] = Query(None),
+    include_unassigned: bool          = Query(False),
+    # include_unassigned=True  → show ONLY users with no hospital assignment
+    # include_unassigned=False → normal scoped list (default)
+):
+    roles    = getattr(user, "_roles", [])
+    is_super = "super_admin" in roles
+
+    q = (
+        db.query(User)
+        .options(
+            joinedload(User.roles).joinedload(UserRole.role),
+            joinedload(User.hospitals).joinedload(UserHospital.hospital),
+            joinedload(User.hospitals).joinedload(UserHospital.role),
+            joinedload(User.doctor_profile),
+            joinedload(User.staff_profile),
+            joinedload(User.patient_profile),
+        )
+        .filter(User.is_deleted == False)
+    )
+
+    if include_unassigned:
+        # Return users who have NO UserHospital row at all
+        # Useful for the "assign to branch" flow
+        assigned_ids = db.query(UserHospital.user_id).subquery()
+        q = q.filter(~User.id.in_(assigned_ids))
+
+    else:
+        # Normal scoped list
+        filter_hid = hospital_id or (str(scope.hospital_id) if scope.hospital_id else None)
+
+        if filter_hid and not is_super:
+            # Regular admin/staff — inner join so only assigned users appear
+            q = q.join(UserHospital, UserHospital.user_id == User.id).filter(
+                UserHospital.hospital_id == filter_hid
+            )
+        elif filter_hid and is_super:
+            # Super admin with explicit hospital_id filter — honour it
+            q = q.join(UserHospital, UserHospital.user_id == User.id).filter(
+                UserHospital.hospital_id == filter_hid
+            )
+        # else: super_admin with no filter → sees ALL users, no join needed
+
+    if search:
+        s = f"%{search}%"
+        q = q.filter(
+            User.username.ilike(s) |
+            User.full_name.ilike(s) |
+            User.email.ilike(s)
+        )
+
+    if profile_type == "doctor":
+        q = q.filter(User.doctor_profile  != None)  # noqa
+    elif profile_type == "staff":
+        q = q.filter(User.staff_profile   != None)  # noqa
+    elif profile_type == "patient":
+        q = q.filter(User.patient_profile != None)  # noqa
+
+    total = q.distinct().count()
+    items = (
+        q.distinct()
+        .order_by(User.created_at.desc())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+        .all()
+    )
+
+    def _brief(u: User) -> dict:
+        roles_list    = [ur.role.name for ur in (u.roles or []) if ur.role]
+        prof_type     = (
+            "doctor"  if u.doctor_profile  else
+            "staff"   if u.staff_profile   else
+            "patient" if u.patient_profile else "admin"
+        )
+        prof_id = (
+            str(u.doctor_profile.id)  if u.doctor_profile  else
+            str(u.staff_profile.id)   if u.staff_profile   else
+            str(u.patient_profile.id) if u.patient_profile else None
+        )
+        first_h = next(
+            (uh for uh in (u.hospitals or []) if uh.is_active and uh.hospital),
+            None,
+        )
+        return {
+            "id":            str(u.id),
+            "username":      u.username,
+            "full_name":     u.full_name,
+            "email":         u.email,
+            "is_active":     u.is_active,
+            "roles_list":    roles_list,
+            "profile_type":  prof_type,
+            "profile_id":    prof_id,          # ← was missing before
+            "hospital_name": first_h.hospital.name     if first_h else None,
+            "hospital_id":   str(first_h.hospital_id)  if first_h else None,
+            "created_at":    u.created_at.isoformat()  if u.created_at else None,
+        }
+
+    return JSONResponse({"result": [_brief(u) for u in items], "total_count": total})
+
+
+@router.get("/api/users/{user_id}", status_code=200)
+async def get_user_full(
+    user_id: str,
+    db:      Session = Depends(get_db),
+    user:    User    = Depends(get_current_user),
+):
+    u = (
+        db.query(User)
+        .options(
+            joinedload(User.roles).joinedload(UserRole.role),
+            joinedload(User.hospitals).joinedload(UserHospital.hospital),
+            joinedload(User.hospitals).joinedload(UserHospital.role),
+            joinedload(User.doctor_profile),
+            joinedload(User.staff_profile),
+            joinedload(User.patient_profile),
+        )
+        .filter(User.id == user_id, User.is_deleted == False)
+        .first()
+    )
+    if not u:
+        raise HTTPException(404, "User not found")
+
+    profile_type, profile_id = _resolve_profile(u)
+    roles_list = [ur.role.name for ur in (u.roles or []) if ur.role]
+    hospitals  = [
+        {
+            "id":            str(uh.id),
+            "hospital_id":   str(uh.hospital_id),
+            "hospital_name": uh.hospital.name if uh.hospital else None,
+            "role_id":       str(uh.role_id)  if uh.role_id  else None,
+            "role_name":     uh.role.name      if uh.role     else None,
+            "is_active":     uh.is_active,
+        }
+        for uh in (u.hospitals or []) if uh.hospital
+    ]
+    first_active = next((h["hospital_id"] for h in hospitals if h["is_active"]), None)
+
+    return JSONResponse({"result": {
+        "id":               str(u.id),
+        "username":         u.username,
+        "full_name":        u.full_name,
+        "email":            u.email,
+        "is_active":        u.is_active,
+        "last_login_at":    u.last_login_at.isoformat() if u.last_login_at else None,
+        "created_at":       u.created_at.isoformat()    if u.created_at    else None,
+        "roles_list":       roles_list,
+        "profile_type":     profile_type,
+        "profile_id":       profile_id,
+        "hospital_id":      first_active,
+        "hospitals":        hospitals,
+    }})
+
+
+@router.patch("/api/users/{user_id}/toggle-active", status_code=200)
+async def toggle_user_active(
+    user_id: str,
+    request: Request,
+    scope:   QueryScope = Depends(get_scope),
+    db:      Session    = Depends(get_db),
+    user:    User       = Depends(get_current_user),
+):
+    u = db.query(User).filter(User.id == user_id, User.is_deleted == False).first()
+    if not u:
+        raise HTTPException(404, "User not found")
+    u.is_active = not u.is_active
+    db.commit()
+    action = "activated" if u.is_active else "deactivated"
+    log_activity(db, user.id, f"user_{action}", f"{action.capitalize()} user {u.username}", request, scope.hospital_id)
+    return JSONResponse({"success": f"User {action}", "is_active": u.is_active})
+
+
+@router.patch("/api/users/{user_id}/reset-password", status_code=200)
+async def reset_user_password(
+    user_id: str,
+    data:    dict,
+    request: Request,
+    db:      Session = Depends(get_db),
+    user:    User    = Depends(get_current_user),
+):
+    if not data.get("password"):
+        return JSONResponse(status_code=400, content={"error": "password is required"})
+    u = db.query(User).filter(User.id == user_id, User.is_deleted == False).first()
+    if not u:
+        raise HTTPException(404, "User not found")
+    u.password_hash = await hash_password(data["password"])
+    db.commit()
+    log_activity(db, user.id, "reset_password", f"Reset password for {u.username}", request)
+    return JSONResponse({"success": "Password reset"})
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Single patient fetch
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.get("/api/patient/{patient_id}", status_code=status.HTTP_200_OK)
+async def get_patient_by_id(
+    patient_id: str,
+    db:         Session    = Depends(get_db),
+    scope:      QueryScope = Depends(get_scope),
+):
+    from schema.patient_schema import PatientRead
+    q = db.query(Patient).filter(
+        Patient.id          == patient_id,
+        Patient.hospital_id == scope.hospital_id,
+        Patient.is_deleted  == False,
+    )
+    if scope.is_doctor and scope.profile_id:
+        treated = (
+            db.query(Appointment.patient_id)
+            .filter(Appointment.doctor_id == scope.profile_id)
+            .subquery()
+        )
+        q = q.filter(Patient.id.in_(treated))
+
+    patient = q.first()
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    return JSONResponse({"result": PatientRead.model_validate(patient).model_dump(mode="json")})
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Roles
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/role", status_code=status.HTTP_201_CREATED)
+async def create_role(role: RoleCreate, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        if db.query(Role).filter(Role.name == role.name.lower(), Role.is_deleted == False).first():
+            return JSONResponse(status_code=409, content={"error": "Role already exists"})
+        obj = Role(name=role.name.lower(), description=role.description)
+        db.add(obj); db.commit(); db.refresh(obj)
+        log_activity(db, current.id, "create_role", f"Created role '{obj.name}'", request)
+        return JSONResponse(status_code=201, content=jsonable_encoder({"id": str(obj.id), "name": obj.name}))
+    except SQLAlchemyError as e:
+        db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/role", status_code=status.HTTP_200_OK)
+async def get_roles(page: int = Query(1, ge=1), per_page: Optional[int] = Query(None, ge=1), db: Session = Depends(get_db)):
+    try:
+        base_q = db.query(Role).filter(Role.is_deleted == False)
+        if per_page:
+            roles  = base_q.offset((page - 1) * per_page).limit(per_page).all()
+            total  = base_q.count()
+            return JSONResponse(content={"result": [RoleRead.model_validate(r).model_dump(mode="json") for r in roles], "total_count": total})
+        roles = base_q.order_by(Role.name).all()
+        return JSONResponse(content={"result": [{"id": str(r.id), "name": r.name} for r in roles]})
+    except Exception as e:
+        db.rollback(); return JSONResponse(content={"error": str(e)})
+
+
+@router.put("/api/role/{role_id}", status_code=status.HTTP_200_OK)
+async def update_role(role_id: str, role: RoleUpdate, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        obj = db.query(Role).filter(Role.id == role_id, Role.is_deleted == False).first()
+        if not obj: raise HTTPException(status_code=404, detail="Role not found")
+        for k, v in role.model_dump(exclude_unset=True).items(): setattr(obj, k, v)
+        db.commit(); db.refresh(obj)
+        log_activity(db, current.id, "update_role", f"Updated role '{obj.name}'", request)
+        return JSONResponse(content={"success": "Role updated"})
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/api/role/{role_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_role(role_id: str, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        obj = db.query(Role).filter(Role.id == role_id, Role.is_deleted == False).first()
+        if not obj: raise HTTPException(status_code=404, detail="Role not found")
+        db.delete(obj); db.commit()
+        log_activity(db, current.id, "delete_role", f"Deleted role '{obj.name}'", request)
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Permissions
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/permission", status_code=status.HTTP_201_CREATED)
+async def create_permission(permission: PermissionCreate, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        if db.query(Permission).filter_by(page=permission.page, action=permission.action).filter(Permission.is_deleted == False).first():
+            return JSONResponse(status_code=409, content={"error": "Permission already exists"})
+        obj = Permission(page=permission.page, action=permission.action, description=permission.description)
+        db.add(obj); db.commit(); db.refresh(obj)
+        log_activity(db, current.id, "create_permission", f"Created permission '{obj.page}:{obj.action.value}'", request)
+        return JSONResponse(status_code=201, content={"success": "Permission created"})
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/permission", status_code=status.HTTP_200_OK)
+async def get_permissions(page: int = Query(1, ge=1), per_page: Optional[int] = Query(None, ge=1), db: Session = Depends(get_db)):
+    try:
+        base_q = db.query(Permission).filter(Permission.is_deleted == False)
+        if per_page:
+            perms = base_q.offset((page - 1) * per_page).limit(per_page).all()
+            total = base_q.count()
+            return JSONResponse(content={"result": [PermissionRead.model_validate(p).model_dump(mode="json") for p in perms], "total_count": total})
+        perms = base_q.order_by(Permission.page).all()
+        return JSONResponse(content={"result": [{"id": str(p.id), "permission": f"{p.page}-{p.action.value}"} for p in perms]})
+    except Exception as e: db.rollback(); return JSONResponse(content={"error": str(e)})
+
+
+@router.put("/api/permission/{permission_id}", status_code=status.HTTP_200_OK)
+async def update_permission(permission_id: str, permission: PermissionUpdate, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        obj = db.query(Permission).filter(Permission.id == permission_id, Permission.is_deleted == False).first()
+        if not obj: raise HTTPException(status_code=404, detail="Permission not found")
+        for k, v in permission.model_dump(exclude_unset=True).items(): setattr(obj, k, v)
+        db.commit(); db.refresh(obj)
+        log_activity(db, current.id, "update_permission", f"Updated permission '{obj.page}:{obj.action.value}'", request)
+        return JSONResponse(content={"success": "Permission updated"})
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/api/permission/{permission_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_permission(permission_id: str, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        obj = db.query(Permission).filter(Permission.id == permission_id, Permission.is_deleted == False).first()
+        if not obj: raise HTTPException(status_code=404, detail="Permission not found")
+        db.delete(obj); db.commit()
+        log_activity(db, current.id, "delete_permission", f"Deleted permission '{obj.page}:{obj.action.value}'", request)
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# RolePermission
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/role/permission", status_code=status.HTTP_201_CREATED)
+async def assign_permission_to_role(payload: RolePermissionCreate, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        role = db.query(Role).filter(Role.id == payload.role_id, Role.is_deleted == False).first()
+        perm = db.query(Permission).filter(Permission.id == payload.permission_id, Permission.is_deleted == False).first()
+        if not role or not perm: raise HTTPException(status_code=404, detail="Role or permission not found")
+        if db.query(RolePermission).filter_by(role_id=payload.role_id, permission_id=payload.permission_id).first():
+            return JSONResponse(status_code=409, content={"error": "Already assigned"})
+        db.add(RolePermission(role_id=role.id, permission_id=perm.id)); db.commit()
+        log_activity(db, current.id, "assign_permission_to_role", f"Assigned '{perm.page}:{perm.action.value}' to '{role.name}'", request)
+        return JSONResponse(content={"success": "Permission assigned to role"})
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/role/permission", status_code=status.HTTP_200_OK)
+async def get_role_permissions(page: int = Query(1, ge=1), per_page: int = Query(10, ge=1), role_id: Optional[str] = Query(None), db: Session = Depends(get_db)):
+    try:
+        base_q = db.query(RolePermission).options(joinedload(RolePermission.role), joinedload(RolePermission.permission))
+        if role_id: base_q = base_q.filter(RolePermission.role_id == role_id)
+        total = base_q.count()
+        rps   = base_q.offset((page - 1) * per_page).limit(per_page).all()
+        return JSONResponse(content={"result": [{"id": str(rp.id), "role_name": rp.role.name, "permission": f"{rp.permission.page}-{rp.permission.action.value}", "role_id": str(rp.role_id), "permission_id": str(rp.permission_id)} for rp in rps], "total_count": total})
+    except Exception as e: db.rollback(); return JSONResponse(content={"error": str(e)})
+
+
+@router.delete("/api/role/permission/{rp_id}", status_code=status.HTTP_200_OK)
+async def delete_role_permission(rp_id: str, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        obj = db.query(RolePermission).filter(RolePermission.id == rp_id).first()
+        if not obj: raise HTTPException(status_code=404, detail="Role permission not found")
+        db.delete(obj); db.commit()
+        log_activity(db, current.id, "remove_permission_from_role", f"Removed role-permission ({rp_id})", request)
+        return JSONResponse(content={"success": "Role permission deleted successfully"})
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# UserRole
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/user/role", status_code=status.HTTP_201_CREATED)
+async def assign_role_to_user(payload: UserRoleCreate, request: Request, db: Session = Depends(get_db)):
+    try:
+        user = db.query(User).filter(User.id == payload.user_id, User.is_deleted == False).first()
+        role = db.query(Role).filter(Role.id == payload.role_id, Role.is_deleted == False).first()
+        if not user or not role: return JSONResponse(status_code=404, content={"error": "User or role not found"})
+        if db.query(UserRole).filter_by(user_id=payload.user_id, role_id=payload.role_id).first():
+            return JSONResponse(status_code=409, content={"error": "Already assigned"})
+        db.add(UserRole(user_id=user.id, role_id=role.id)); db.commit()
+        return JSONResponse(content={"success": "Role assigned to user"})
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/user/role", status_code=status.HTTP_200_OK)
+async def get_user_roles(page: int = Query(1, ge=1), per_page: int = Query(10, ge=1), user_id: Optional[str] = Query(None), db: Session = Depends(get_db)):
+    try:
+        base_q = db.query(UserRole).options(joinedload(UserRole.user), joinedload(UserRole.role))
+        if user_id: base_q = base_q.filter(UserRole.user_id == user_id)
+        total = base_q.count()
+        urs   = base_q.offset((page - 1) * per_page).limit(per_page).all()
+        return JSONResponse(content={"result": [{"id": str(ur.id), "user_name": ur.user.username, "user_email": ur.user.email, "role_name": ur.role.name, "user_id": str(ur.user_id), "role_id": str(ur.role_id)} for ur in urs], "total_count": total})
+    except Exception as e: db.rollback(); return JSONResponse(content={"error": str(e)})
+
+
+@router.delete("/api/user/role/{ur_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user_role(ur_id: str, request: Request, db: Session = Depends(get_db), current: User = Depends(get_current_user)):
+    try:
+        obj = db.query(UserRole).filter(UserRole.id == ur_id).first()
+        if not obj: raise HTTPException(status_code=404, detail="User role not found")
+        db.delete(obj); db.commit()
+        log_activity(db, current.id, "remove_role_from_user", f"Removed user-role ({ur_id})", request)
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Departments
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/api/department", status_code=status.HTTP_201_CREATED)
+async def create_department(dept: DepartmentCreate, request: Request, db: Session = Depends(get_db), scope: QueryScope = Depends(get_scope)):
+    try:
+        if db.query(Department).filter(Department.hospital_id == scope.hospital_id, Department.name == dept.name, Department.is_deleted == False).first():
+            raise HTTPException(status_code=400, detail="Department already exists in this hospital")
+        obj = Department(**dept.model_dump(), hospital_id=scope.hospital_id)
+        db.add(obj); db.commit(); db.refresh(obj)
+        log_activity(db, scope.user_id, "create_department", f"Created department '{obj.name}'", request)
+        return JSONResponse(status_code=201, content={"success": "Department created"})
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/api/department", status_code=status.HTTP_200_OK)
+async def get_departments(
+    page:     int           = Query(1, ge=1),
+    per_page: Optional[int] = Query(None, ge=1),
+    db:       Session       = Depends(get_db),
+    scope:    QueryScope    = Depends(get_scope),
+):
+    try:
+        base_q = (
+            db.query(Department)
+            .options(joinedload(Department.doctors))
+            .filter(Department.hospital_id == scope.hospital_id, Department.is_deleted == False)
+        )
+        if per_page:
+            total = base_q.count()
+            depts = base_q.order_by(Department.name).offset((page - 1) * per_page).limit(per_page).all()
+            result = []
+            for d in depts:
+                head_name = None
+                if d.head_doctor_id:
+                    match = next((doc for doc in d.doctors if str(doc.id) == str(d.head_doctor_id)), None)
+                    if match:
+                        head_name = match.name
+                    else:
+                        from models.models import Doctor as DoctorModel
+                        head_name = db.query(DoctorModel.name).filter(DoctorModel.id == d.head_doctor_id).scalar()
+                result.append({
+                    "id": str(d.id), "hospital_id": str(d.hospital_id),
+                    "name": d.name, "description": d.description,
+                    "head_doctor_id": str(d.head_doctor_id) if d.head_doctor_id else None,
+                    "head_doctor_name": head_name, "is_active": d.is_active,
+                })
+            return JSONResponse(content={"result": result, "total_count": total})
+        depts = base_q.order_by(Department.name).all()
+        return JSONResponse(content={"result": [{"id": str(d.id), "name": d.name} for d in depts]})
+    except Exception as e:
+        db.rollback(); return JSONResponse(content={"error": str(e)})
+
+
+@router.put("/api/department/{dept_id}", status_code=status.HTTP_200_OK)
+async def update_department(dept_id: str, dept: DepartmentUpdate, request: Request, db: Session = Depends(get_db), scope: QueryScope = Depends(get_scope)):
+    try:
+        obj = db.query(Department).filter(
+            Department.id == dept_id, Department.hospital_id == scope.hospital_id, Department.is_deleted == False
         ).first()
-        if user_role_exists:
-            return JSONResponse(content={"error":"User and Role already assigned"})
-            # raise HTTPException(status_code=400, detail="User and Role already assigned")
+        if not obj: raise HTTPException(status_code=404, detail="Department not found")
+        for k, v in dept.model_dump(exclude_unset=True).items(): setattr(obj, k, v)
+        db.commit(); db.refresh(obj)
+        log_activity(db, scope.user_id, "update_department", f"Updated department '{obj.name}'", request)
+        return JSONResponse(content={"success": "Department updated"})
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
 
-        # Assign the role to the user
-        user_role = UserRole(user_id=user.id, role_id=role.id)
-        db.add(user_role)
-        db.commit()
-        return JSONResponse(content={"success":"Role assigned to user successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
 
-@router.get('/api/user/role/list', response_model=dict, status_code=status.HTTP_200_OK)
-async def get_user_roles(page: int = Query(1, ge=1), per_page: int = Query(10, ge=1)):
+@router.delete("/api/department/{dept_id}", status_code=status.HTTP_200_OK)
+async def delete_department(dept_id: str, request: Request, db: Session = Depends(get_db), scope: QueryScope = Depends(get_scope)):
     try:
-        offset = (page - 1) * per_page
-        user_roles = (db.query(UserRole)
-                      .options(joinedload(UserRole.user),joinedload(UserRole.role)) 
-                    .offset(offset).limit(per_page).all())
-        total_count = db.query(UserRole).count()
-        
-        result = [{"id":str(ur.id), "username":ur.user.username,
-                   "role_name":ur.role.name, "user_id":str(ur.user_id), 
-                   "role_id":str(ur.role_id)} for ur in user_roles]
-        return JSONResponse(content={'result': result, "total_count": total_count})
+        obj = db.query(Department).filter(
+            Department.id == dept_id, Department.hospital_id == scope.hospital_id, Department.is_deleted == False
+        ).first()
+        if not obj: raise HTTPException(status_code=404, detail="Department not found")
+        db.delete(obj); db.commit()
+        log_activity(db, scope.user_id, "delete_department", f"Deleted department '{obj.name}'", request)
+        return JSONResponse(content={"success": "Department deleted"})
+    except HTTPException: raise
+    except SQLAlchemyError as e: db.rollback(); raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Dashboard
+# ─────────────────────────────────────────────────────────────────────────────
+@router.get("/api/dashboard", status_code=status.HTTP_200_OK)
+async def dashboard(
+    db:    Session    = Depends(get_db),
+    scope: QueryScope = Depends(get_scope),
+):
+    try:
+        from models.enums import BedStatusEnum, BillingStatusEnum
+        today = date.today()
+        h_id  = scope.hospital_id
+
+        total_today = db.query(Appointment).filter(
+            Appointment.hospital_id == h_id,
+            cast(Appointment.scheduled_at, Date) == today,
+            Appointment.is_deleted == False,
+        ).count()
+
+        total_patients = db.query(Patient).filter(
+            Patient.hospital_id == h_id,
+            Patient.is_deleted  == False,
+        ).count()
+
+        # ── Beds ──────────────────────────────────────────────────────────────
+        beds_occupied = db.query(func.count(Bed.id)).filter(
+            Bed.hospital_id == h_id,
+            Bed.status      == BedStatusEnum.occupied,
+        ).scalar() or 0
+
+        # ★ also return total so frontend can show "3 of 20 occupied"
+        beds_total = db.query(func.count(Bed.id)).filter(
+            Bed.hospital_id == h_id,
+        ).scalar() or 0
+
+        # ── Revenue ───────────────────────────────────────────────────────────
+        revenue_today = db.query(
+            func.coalesce(func.sum(Billing.paid_amount), 0)
+        ).filter(
+            Billing.hospital_id == h_id,
+            Billing.is_deleted  == False,
+            Billing.status      == BillingStatusEnum.paid,
+            cast(Billing.paid_at, Date) == today,
+        ).scalar() or 0
+
+        pending_today = db.query(func.count(Billing.id)).filter(
+            Billing.hospital_id == h_id,
+            Billing.is_deleted  == False,
+            Billing.status      == BillingStatusEnum.pending,
+            cast(Billing.created_at, Date) == today,
+        ).scalar() or 0
+
+        return JSONResponse(content={"data": {
+            "total_appointments_today": total_today,
+            "total_patients":           total_patients,
+            "beds_occupied":            beds_occupied,
+            "beds_total":               beds_total,        # ★ new
+            "revenue_collected_today":  float(revenue_today),
+            "pending_invoices_today":   pending_today,
+        }})
     except Exception as e:
-        return JSONResponse(content={'error': str(e)})
-    
-@router.put('/api/user/role/{user_role_id}', response_model=str, status_code=status.HTTP_200_OK)
-async def update_user_role(user_role_id: str, user_role: UserRoleUpdate):
-    try:
-        existing_user_role = db.query(UserRole).filter(UserRole.id == user_role_id).first()
-        if not existing_user_role:
-            return JSONResponse(content={"error":"User Role not found"})
-            # raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User Role not found")
-        
-        existing_user_role.user_id = user_role.user_id
-        existing_user_role.role_id = user_role.role_id
-        db.commit()
-        db.refresh(existing_user_role)
-        return JSONResponse(content={"success":"User Role updated successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-
-@router.delete('/api/user/role/{user_role_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_user_role(user_role_id: str): 
-    try:
-        existing_user_role = db.query(UserRole).filter(UserRole.id == user_role_id).first()
-        if not existing_user_role:
-            return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"error":"User Role not found"})
-        
-        db.delete(existing_user_role)
-        db.commit()
-        return JSONResponse(status_code=status.HTTP_204_NO_CONTENT, content={"message": "User Role deleted successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"error": str(e)})
-    
-@router.post('/api/department', response_model=str, status_code=status.HTTP_201_CREATED)
-async def create_department(department: DepartmentCreate):
-    try:
-        # Create a new department
-        department_exists = db.query(Department).filter(Department.name == department.name).first()
-        if department_exists:  
-            raise HTTPException(status_code=400, detail="Department already exists")
-        new_department = Department(name=department.name)
-        db.add(new_department)
-        db.commit()
-        db.refresh(new_department)
-        return "Department Creation is successful"
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-
-@router.get('/api/department', response_model=dict, status_code=status.HTTP_200_OK)
-async def get_departments(page: int = Query(1, ge=1), per_page: int = Query(30, ge=1)):
-    try:
-        offset = (page - 1) * per_page
-        departments = db.query(Department).offset(offset).limit(per_page).all()
-        total_count = db.query(Department).count()
-        
-        result = [DepartmentRead.model_validate(department).model_dump(mode='json') for department in departments]
-        return JSONResponse(content={'result': result, "total_count": total_count})
-    except Exception as e:
-        return JSONResponse(content={'error': str(e)})
-
-@router.put('/api/department/{department_id}', response_model=str, status_code=status.HTTP_200_OK)
-async def update_department(department_id: str, department: DepartmentUpdate):
-    try:
-        existing_department = db.query(Department).filter(Department.id == department_id).first()
-        if not existing_department:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
-        
-        existing_department.name = department.name
-        db.commit()
-        db.refresh(existing_department)
-        return "Department updated successfully"
-    except SQLAlchemyError as e:
-        print(e)
-        return str(e)
-
-@router.delete('/api/department/{department_id}', status_code=status.HTTP_204_NO_CONTENT)
-async def delete_department(department_id: str, ):
-    try:
-        existing_department = db.query(Department).filter(Department.id == department_id).first()
-        if not existing_department:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Department not found")
-        
-        db.delete(existing_department)
-        db.commit()
-        return JSONResponse(status_code=status.HTTP_204_NO_CONTENT, content={"message": "Department deleted successfully"})
-    except SQLAlchemyError as e:
-        print(e)
-        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"error": str(e)})
-
-
-@router.post('/login', response_model=dict, status_code=status.HTTP_200_OK)
-async def login_user(form_data: OAuth2PasswordRequestForm = Depends()):
-    try:
-        # Fetch the user from the database
-        db_user = db.query(User).filter(User.username == form_data.username).first()
-        if not db_user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-
-        # Verify the user's password
-        is_password_valid = await verify_hashed_password(form_data.password, db_user.password_hash)
-        if not is_password_valid:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid credentials")
-
-        # Generate a JWT token (assuming sign_jwt is defined elsewhere)
-        access_payload = {
-            "sub": str(db_user.id),
-            "username": db_user.username,
-            "roles": [role.name for role in db_user.role_objects],# Assuming role_objects is a property that returns user roles
-            "is_active": db_user.is_active,
-        }
-        access_token = create_access_token(access_payload)
-        refresh_token = create_refresh_token({"sub": str(db_user.id), "username": db_user.username})
-        return {"access_token": access_token, "refresh_token":refresh_token,"token_type": "bearer"}
-    except SQLAlchemyError as e:
-        print(e)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal server error")
-
-@router.post('/api/login', response_model=dict, status_code=status.HTTP_200_OK)
-async def api_login_user(login: LoginRequest):
-    try:
-        # Fetch the user from the database
-        db_user = db.query(User).filter(User.username == login.username).first()
-        if not db_user:
-            return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"error":"User not found"})
-
-        # Verify the user's password
-        is_password_valid = await verify_hashed_password(login.password, db_user.password_hash)
-        if not is_password_valid:
-            return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, content={"error":"Invalid credentials"})
-        if db_user and not db_user.is_active:
-            return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, content={"error":"User is not active"})
-        # Generate a JWT token (assuming sign_jwt is defined elsewhere)
-        access_payload = {
-            "sub": str(db_user.id),
-            "username": db_user.username,
-            "roles": [role.name for role in db_user.role_objects],# Assuming role_objects is a property that returns user roles
-            "is_active": db_user.is_active,
-        }
-        
-        access_token = create_access_token(access_payload)
-        refresh_token = create_refresh_token({"sub": str(db_user.id), "username": db_user.username})
-        return {"access_token": access_token, "refresh_token":refresh_token}
-    except SQLAlchemyError as e:
-        print(e)
-        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"error":"Internal server error"})
-
-@router.get('/api/dashboard')
-async def dashboard():
-    content={}
-    try:
-        total_booking = db.query(Appointment).filter(cast(Appointment.created_at, Date) ==date.today()).count()
-        content['total_booking']= total_booking
-
-        return JSONResponse(content={'data':content})
-    except Exception as e:
-        print(e)
-
-
-@router.get('/api/allusers',status_code=status.HTTP_200_OK)
-async def getAllUsers():
-    try:
-        result_obj =  db.query(User).all()
-        result= [{"id":str(usr.id), "username":usr.username} for usr in result_obj]
-        return JSONResponse(content={'result':result}) 
-    except Exception as e:
-        exc_type, exc_obj, exc_tb = sys.exc_info()
-        fname = os.path.split(exc_tb.tb_frame.f_code.co_filename)[1]
-        logger.error(exc_type, fname, exc_tb.tb_lineno)
         logger.error(str(e))
-        return JSONResponse(content={"error":str(e)}) 
+        raise HTTPException(status_code=500, detail=str(e))
 
-# # Endpoint for creating a new user
-# @router.post('/signup/', response_model=str, status_code=status.HTTP_201_CREATED)
-# async def create_a_user(data: SignupRequest):
-#     try:
-#         # Hash the user's password
-#         hashed_password = await hash_password(data.user.password)
-#         # Create a new user object
-#         new_user = User(
-#             username=data.user.username,
-#             password=hashed_password,
-#             role=data.user.role,
-#             date=datetime.now().strftime("%Y-%m-%d"),
-#             time=datetime.now().strftime("%H:%M:%S"),
-#             is_active=Status.ACTIVE.value
-#         )
-
-#         # Check if a user with the same email already exists
-#         db_item = db.query(User).filter(User.username == new_user.username).first()
-
-#         if db_item is not None:
-#             raise HTTPException(status_code=400, detail="User with the email already exists")
-
-#         # Add the new user to the database
-#         db.add(new_user)
-#         db.commit()
-#         db.refresh(new_user)
-
-#         if data.user.role == Role.PATIENT.value:
-#             new_patient = Patient(
-#                 user_id=new_user.id,
-#                 full_name=data.patient.full_name,
-#                 date_of_birth= data.patient.date_of_birth,
-#                 phone_number=data.patient.phone_number,
-#                 gender=data.patient.gender,
-#                 blood_group=data.patient.blood_group,
-#                 address=data.patient.address,
-#                 patient_id = f"{settings.PATIENTID_PREFIX}{new_user.id:07d}"
-#             )
-#             db.add(new_patient)
-#             db.commit()
-#             db.refresh(new_patient)
-#         elif data.user.role in [Role.NURSE.value,Role.PHARAMACY.value,Role.ADMIN.value,Role.RECEPTIONIST.value]:
-#             new_staff = Staff(
-#                 user_id=new_user.id,
-#                 full_name=data.staff.full_name,
-#                 phone_number=data.staff.phone_number,
-#                 address=data.staff.address,
-#                 staff_id=f"{settings.STAFF_PREFIX}{new_user.id:07d}"
-#             )
-#             db.add(new_staff)
-#             db.commit()
-#             db.refresh(new_staff)
-#         elif data.user.role == Role.DOCTOR.value:
-#             new_doctor = Doctor(
-#                 user_id=new_user.id,
-#                 full_name=data.doctor.full_name,
-#                 doctor_id=f"{settings.DOCTOR_PREFIX}{new_user.id:07d}",
-#                 specialization=data.doctor.specialization
-#             )
-#             db.add(new_doctor)
-#             db.commit()
-#             db.refresh(new_doctor)
-#         return "User Creation is successful"
-#     except Exception as e:
-#         print(e)
-#         return str(e)
-
-# # Endpoint for user login
-# @router.post('/login/')
-# async def login_a_user(form_data: OAuth2PasswordRequestForm= Depends()):
-#     try:
-#         db_user = db.query(User).filter(User.username == form_data.username).first()
-#         if db_user is not None:
-#             # Verify the user's password
-#             is_password_valid = await verify_hashed_password(form_data.password, db_user.password)
-
-#             if not is_password_valid:
-#                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You have entered a wrong password")
-            
-#             if is_password_valid:
-#                 if db_user.role ==Role.DOCTOR:
-#                     profile = db.query(Doctor).filter(Doctor.user_id == db_user.id).first()
-#                 elif db_user.role == Role.PATIENT:
-#                     profile = db.query(Patient).filter(Patient.user_id == db_user.id).first()
-#                 else:
-#                     profile = db.query(Staff).filter(Staff.user_id == db_user.id).first()
-#                 token = sign_jwt(db_user,profile)
-#                 return token
-#             else:
-#                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You have entered a wrong password")
-#     except SQLAlchemyError:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found in the database")
-
-
-# @router.post("/refresh-token")
-# async def refresh_token(request):
-#     user_data = decode_refresh_token(request.refresh_token)
-#     if not user_data:
-#         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
-
-
-# @router.post('/api/login/')
-# async def login_a_user(login: Login):
-#     try:
-#         db_user = db.query(User).filter(User.username == login.username).first()
-#         if not db_user:
-#             return JSONResponse(content={"error":"Username is not Found with us"}) 
-#         if db_user is not None:
-#             # Verify the user's password
-#             is_password_valid = await verify_hashed_password(login.password, db_user.password)
-
-#             if not is_password_valid:
-#                 return JSONResponse(status_code=403, content={"error":"You have entered a wrong password"})
-            
-#             if is_password_valid:
-#                 # Generate a JWT access token for authentication
-#                 if db_user.role ==Role.DOCTOR:
-#                     profile = db.query(Doctor).filter(Doctor.user_id == db_user.id).first()
-#                 elif db_user.role == Role.PATIENT:
-#                     profile = db.query(Patient).filter(Patient.user_id == db_user.id).first()
-#                 else:
-#                     profile = db.query(Staff).filter(Staff.user_id == db_user.id).first()
-#                 token = sign_jwt(db_user,profile)
-#                 return token
-#             else:
-#                 return JSONResponse(status_code=403, content={"error":"You have entered a wrong password"})
-#         else:
-#             return JSONResponse(status_code=403, content={"error":"You have entered a wrong username"})
-#     except SQLAlchemyError:
-#         return JSONResponse(status_code=404, content={'error':"User not found in the database"})
-
-
-# @router.get('/api/patients/',response_model=[],status_code=200)
-# async def get_patients_details(page: int = Query(1,g=1),per_page: int = Query(30,ge=1),token: str = Depends(oauth2_scheme)):
-#     try:
-#         user_from_token = await decode_access_token(token)
-#         role = Role(user_from_token['role'])
-#         username = user_from_token['username']
-#         offset = (page - 1) * per_page
-#         if role is not None:
-#             if role != Role.PATIENT.value:
-#                 query = db.query(Patient)
-#                 total_count = query.count()
-#                 patient_result = query.offset(offset).limit(per_page).all()
-#                 result=[]
-#                 for user in patient_result:
-#                     patient_schema = ResultPatient.from_orm(user)
-#                     result.append(get_staff_user(patient_schema))
-#                 return JSONResponse(content={'result':patient_result,"total_count":total_count})
-#             else:
-#                 return JSONResponse(content={"warning":"Patient's cant access the Page"})
-#         else:
-#             return JSONResponse(content={"error":"Role is not defined to the user"})
-#         # result_obj =  get_role_based_model_data(db,role,Patient,offset,per_page)
-#     except Exception as e:
-#         return JSONResponse(content={'error':str(e)})
-
-# @router.get('/api/staff/',response_model=[],status_code=200)
-# async def get_patients_details(page: int = Query(1,g=1),per_page: int = Query(30,ge=1),token: str = Depends(oauth2_scheme)):
-#     try:
-#         user_from_token = await decode_access_token(token)
-#         role = Role(user_from_token['role'])
-#         username = user_from_token['username']
-#         offset = (page - 1) * per_page
-#         if role is not None:
-#             if role not in [Role.PATIENT.value,Role.NURSE.value,Role.PHARAMACY.value,Role.RECEPTIONIST.value]:
-#                 query = db.query(Staff)
-#                 total_count = query.count()
-#                 staff_result = query.offset(offset).limit(per_page).all()
-#                 result=[]
-#                 for user in staff_result:
-#                     staff_schema = ResultStaff.from_orm(user)
-#                     result.append(get_staff_user(staff_schema))
-#                 return JSONResponse(content={'result':result,"total_count":total_count})
-#             else:
-#                 return JSONResponse(content={"warning":"Staff and Patient's cant access the Page"})
-#         else:
-#             return JSONResponse(content={"error":"Role is not defined to the user"})
-#         # result_obj =  get_role_based_model_data(db,role,Patient,offset,per_page)
-#     except Exception as e:
-#         return JSONResponse(content={'error':str(e)})
-
-# @router.get('/api/doctor/',response_model=[],status_code=200)
-# async def get_patients_details(page: int = Query(1,g=1),per_page: int = Query(30,ge=1),token: str = Depends(oauth2_scheme)):
-#     try:
-#         user_from_token = await decode_access_token(token)
-#         role = Role(user_from_token['role'])
-#         username = user_from_token['username']
-#         offset = (page - 1) * per_page
-#         if role is not None:
-#             if role in [Role.ADMIN.value]:
-#                 query = db.query(Staff)
-#                 total_count = query.count()
-#                 doctor_result = query.offset(offset).limit(per_page).all()
-#                 return JSONResponse(content={'result':doctor_result,"total_count":total_count})
-#             else:
-#                 return JSONResponse(content={"warning":"Staff and Patient's and Doctor's can't access the Page"})
-#         else:
-#             return JSONResponse(content={"error":"Role is not defined to the user"})
-#         # result_obj =  get_role_based_model_data(db,role,Patient,offset,per_page)
-#     except Exception as e:
-#         return JSONResponse(content={'error':str(e)})
-
-# # # Endpoint for retrieving a list of User
-# # @router.get('/User/',response_model=List[Dict[str, Any]], status_code=200)
-# # async def get_User(
-# #     page: int = Query(1, ge=1),
-# #     per_page: int = Query(30, ge=1),
-# #     token: str = Depends(oauth2_scheme)
-# # ):
-# #     try:
-# #         user_from_token = await get_user_from_token(token)
-# #         role = Role(user_from_token['role'])
-# #         user_name = user_from_token['username']
-# #         offset = (page - 1) * per_page
-
-
-# #         if role == Role.ADMIN:
-# #             query = db.query(User).options(selectinload(User.details))
-# #             total_count = query.count()
-# #             user_entries = query.offset(offset).limit(per_page).all()
-
-# #         elif role == Role.DOCTOR:
-# #             query = db.query(Doctor).filter(User.role.in_([Role.NURSE, Role.PATIENT, Role.RECEPTIONIST])).options(selectinload(User.details))
-# #             total_count = query.count()
-# #             user_entries = query.offset(offset).limit(per_page).all()
-
-# #         elif role in [Role.NURSE, Role.RECEPTIONIST]:
-# #             query = db.query(User).filter(User.role == Role.PATIENT).options(selectinload(User.details))
-# #             total_count = query.count()
-# #             user_entries = query.offset(offset).limit(per_page).all()
-
-# #         elif role == Role.PATIENT:
-# #             query = db.query(User).filter(User.email == user_name).options(selectinload(User.details))
-# #             user_entry = query.first()
-# #             total_count = 1 if user_entry else 0
-# #             user_entries = [user_entry] if user_entry else []
-
-# #         else:
-# #             return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, content={"error": "Insufficient privileges"})
-
-
-# #         result = []
-# #         if user_entries:
-# #             # result.append([{"total_count":len(user_entries)}])
-# #             for user in user_entries:
-# #                 user_schema = ResUser.from_orm(user)
-# #                 result.append(get_serialize_user(user_schema))
-# #             print(result)
-# #             return JSONResponse(content={'result':result,"total_count":total_count})
-# #         else:
-# #             return JSONResponse(status_code=status.HTTP_204_NO_CONTENT, content={"info":"No Data for your result"})
-# #     except SQLAlchemyError as e:
-# #         return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"error":str(e)})
-
-
-
-# # Endpoint for updating user details
-# @router.put('/User/{user_id}/', response_model=ResUpdateUser, status_code=200)
-# async def update_user_details(
-#     user_id: int,
-#     new_entry: NewUser,
-#     token: str = Depends(oauth2_scheme)
-# ):
-#     try:
-#         user_from_token = await decode_access_token(token)
-#         role = Role(user_from_token['role'])
-#         user_email = user_from_token['user_email']
-
-#         user_entry_to_update = db.query(User).filter(User.id == user_id).first()
-
-#         if user_entry_to_update is None:
-#             raise HTTPException(status_code=400, detail=f"User with the id {user_id} was not found")
-
-#         if (
-#             role == Role.ADMIN
-#             or (role == Role.DOCTOR and user_entry_to_update.role in [Role.PATIENT.value, Role.NURSE.value,Role.RECEPTIONIST])
-#             or (role == Role.NURSE and user_entry_to_update.role in [Role.PATIENT.value])
-#             or (role in [Role.RECEPTIONIST,Role.PATIENT,Role.PHARAMACY] and user_entry_to_update.email == user_email)
-#         ):
-#             # email existence check in the database
-#             is_email_in_db = db.query(User).filter(User.email == new_entry.email).first()
-#             if is_email_in_db and is_email_in_db.email == new_entry.email:
-#                 # Update the user's details
-#                 hashed_password = await hash_password(new_entry.password)
-                
-#                 user_entry_to_update.fullname = new_entry.fullname
-#                 user_entry_to_update.email = new_entry.email
-#                 user_entry_to_update.password = hashed_password
-#                 user_entry_to_update.date = datetime.now().strftime("%Y-%m-%d")
-#                 user_entry_to_update.time = datetime.now().strftime("%H:%M:%S")
-#                 user_entry_to_update.role = new_entry.role
-
-#                 db.commit()
-#             else:
-#                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Email already registered by a different user")
-
-
-#         else:
-#             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient privileges")
-
-#         return user_entry_to_update
-
-#     except SQLAlchemyError:
-#         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-
-# # Endpoint for deleting a user
-# @router.delete('/User/{user_id}/', response_model=DeletionSuccess, status_code=200)
-# async def delete_user_detail(
-#     user_id: int,
-#     token: str = Depends(oauth2_scheme)
-# ):
-#     try:
-#         user_from_token = await decode_access_token(token)
-#         role = Role(user_from_token['role'])
-#         user_email = user_from_token['user_email']
-
-#         user_entry_to_delete = db.query(User).filter(User.id == user_id).first()
-
-#         if user_entry_to_delete is None:
-#             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"User with the id {user_id} was not found")
-
-#         if (
-#             role == Role.ADMIN
-#             or (role == Role.DOCTOR and user_entry_to_delete.role in [Role.PATIENT.value, Role.NURSE.value,Role.RECEPTIONIST])
-#             or (role in [Role.RECEPTIONIST,Role.PATIENT,Role.PHARAMACY,Role.NURSE] and user_entry_to_delete.email == user_email)
-#         ):
-#             # Delete the user from the database
-#             db.delete(user_entry_to_delete)
-#             db.commit()
-
-#         else:
-#             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient privileges")
-
-#         return DeletionSuccess()
-
-#     except SQLAlchemyError:
-#         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="User deletion was not successful")
-
-# Export the router
 user_routes = router

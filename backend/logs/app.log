@@ -64,3 +64,588 @@ doctor_code
 [2025-08-24 19:29:50,088] [ERROR] fastapi_app - name 'date' is not defined
 [2025-08-24 19:30:13,249] [ERROR] fastapi_app - 'Patient' object has no attribute 'patient_id'
 [2025-08-24 19:33:08,216] [ERROR] fastapi_app - 'Patient' object has no attribute 'patient_id'
+[2025-12-30 09:44:24,438] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-01-05 17:55:35,883] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: could not receive data from server: Software caused connection abort (0x00002745/10053)
+SSL SYSCALL error: Software caused connection abort (0x00002745/10053)
+
+[2026-01-05 18:17:38,662] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-01-08 09:52:15,897] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-01-08 12:25:14,778] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: could not receive data from server: Software caused connection abort (0x00002745/10053)
+SSL SYSCALL error: Software caused connection abort (0x00002745/10053)
+
+[2026-01-09 11:12:23,936] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-01-09 15:41:00,716] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: could not receive data from server: Software caused connection abort (0x00002745/10053)
+SSL SYSCALL error: Software caused connection abort (0x00002745/10053)
+
+[2026-01-09 16:56:39,625] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-02-19 20:24:31,320] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-07 09:35:28,770] [INFO] fastapi_app - Doctor created successfully !!!!
+[2026-03-07 10:13:29,255] [ERROR] fastapi_app - (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_appointments_appointment_number"
+DETAIL:  Key (appointment_number)=(APT-20260307-001) already exists.
+
+[SQL: INSERT INTO appointments (patient_id, doctor_id, scheduled_at, appointment_number, reason, status, id, deleted_at, is_deleted, created_by, updated_by, deleted_by) VALUES (%(patient_id)s::UUID, %(doctor_id)s::UUID, %(scheduled_at)s, %(appointment_number)s, %(reason)s, %(status)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID) RETURNING appointments.created_at, appointments.updated_at]
+[parameters: {'patient_id': UUID('96fead7c-6d10-4138-aa3a-f837278788be'), 'doctor_id': UUID('4a6be0ce-2710-4961-ba9d-bc21dc3ed3b3'), 'scheduled_at': datetime.datetime(2026, 3, 9, 4, 45, tzinfo=TzInfo(UTC)), 'appointment_number': 'APT-20260307-001', 'reason': 'Ortho related questions and concerns and need to understand the reason for doing this.', 'status': 'scheduled', 'id': UUID('023fa0ca-b55f-4c65-9f20-ccbd76fbed23'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+[2026-03-07 10:14:23,719] [ERROR] fastapi_app - (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_appointments_appointment_number"
+DETAIL:  Key (appointment_number)=(APT-20260307-001) already exists.
+
+[SQL: INSERT INTO appointments (patient_id, doctor_id, scheduled_at, appointment_number, reason, status, id, deleted_at, is_deleted, created_by, updated_by, deleted_by) VALUES (%(patient_id)s::UUID, %(doctor_id)s::UUID, %(scheduled_at)s, %(appointment_number)s, %(reason)s, %(status)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID) RETURNING appointments.created_at, appointments.updated_at]
+[parameters: {'patient_id': UUID('96fead7c-6d10-4138-aa3a-f837278788be'), 'doctor_id': UUID('4a6be0ce-2710-4961-ba9d-bc21dc3ed3b3'), 'scheduled_at': datetime.datetime(2026, 3, 9, 4, 45, tzinfo=TzInfo(UTC)), 'appointment_number': 'APT-20260307-001', 'reason': 'Ortho related questions and concerns and need to understand the reason for doing this.', 'status': 'scheduled', 'id': UUID('66477183-f05a-4342-ab16-b1d61adaec1a'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+[2026-03-07 10:15:31,782] [ERROR] fastapi_app - (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_appointments_appointment_number"
+DETAIL:  Key (appointment_number)=(APT-20260307-001) already exists.
+
+[SQL: INSERT INTO appointments (patient_id, doctor_id, scheduled_at, appointment_number, reason, status, id, deleted_at, is_deleted, created_by, updated_by, deleted_by) VALUES (%(patient_id)s::UUID, %(doctor_id)s::UUID, %(scheduled_at)s, %(appointment_number)s, %(reason)s, %(status)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID) RETURNING appointments.created_at, appointments.updated_at]
+[parameters: {'patient_id': UUID('96fead7c-6d10-4138-aa3a-f837278788be'), 'doctor_id': UUID('4a6be0ce-2710-4961-ba9d-bc21dc3ed3b3'), 'scheduled_at': datetime.datetime(2026, 3, 9, 4, 45, tzinfo=TzInfo(UTC)), 'appointment_number': 'APT-20260307-001', 'reason': 'Ortho related questions and concerns and need to understand the reason for doing this.', 'status': 'scheduled', 'id': UUID('311ed4bb-2286-41e5-a9a3-30a0c0054ee2'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+[2026-03-07 10:17:36,492] [ERROR] fastapi_app - (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_appointments_appointment_number"
+DETAIL:  Key (appointment_number)=(APT-20260307-001) already exists.
+
+[SQL: INSERT INTO appointments (patient_id, doctor_id, scheduled_at, appointment_number, reason, status, id, deleted_at, is_deleted, created_by, updated_by, deleted_by) VALUES (%(patient_id)s::UUID, %(doctor_id)s::UUID, %(scheduled_at)s, %(appointment_number)s, %(reason)s, %(status)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID) RETURNING appointments.created_at, appointments.updated_at]
+[parameters: {'patient_id': UUID('96fead7c-6d10-4138-aa3a-f837278788be'), 'doctor_id': UUID('4a6be0ce-2710-4961-ba9d-bc21dc3ed3b3'), 'scheduled_at': datetime.datetime(2026, 3, 9, 4, 45, tzinfo=TzInfo(UTC)), 'appointment_number': 'APT-20260307-001', 'reason': 'Ortho related questions and concerns and need to understand the reason for doing this.', 'status': 'scheduled', 'id': UUID('69215ae7-4aec-4dd9-9420-818691a0d909'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+[2026-03-07 10:20:14,450] [ERROR] fastapi_app - (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_appointments_appointment_number"
+DETAIL:  Key (appointment_number)=(APT-20260307-001) already exists.
+
+[SQL: INSERT INTO appointments (patient_id, doctor_id, scheduled_at, appointment_number, reason, status, id, deleted_at, is_deleted, created_by, updated_by, deleted_by) VALUES (%(patient_id)s::UUID, %(doctor_id)s::UUID, %(scheduled_at)s, %(appointment_number)s, %(reason)s, %(status)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID) RETURNING appointments.created_at, appointments.updated_at]
+[parameters: {'patient_id': UUID('96fead7c-6d10-4138-aa3a-f837278788be'), 'doctor_id': UUID('4a6be0ce-2710-4961-ba9d-bc21dc3ed3b3'), 'scheduled_at': datetime.datetime(2026, 3, 9, 4, 45, tzinfo=TzInfo(UTC)), 'appointment_number': 'APT-20260307-001', 'reason': 'Ortho related questions and concerns and need to understand the reason for doing this.', 'status': 'scheduled', 'id': UUID('85734b5d-b939-4da6-b8c0-dc0a953fff18'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+[2026-03-07 10:28:10,428] [ERROR] fastapi_app - (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_appointments_appointment_number"
+DETAIL:  Key (appointment_number)=(APT-20260307-001) already exists.
+
+[SQL: INSERT INTO appointments (patient_id, doctor_id, scheduled_at, appointment_number, reason, status, id, deleted_at, is_deleted, created_by, updated_by, deleted_by) VALUES (%(patient_id)s::UUID, %(doctor_id)s::UUID, %(scheduled_at)s, %(appointment_number)s, %(reason)s, %(status)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID) RETURNING appointments.created_at, appointments.updated_at]
+[parameters: {'patient_id': UUID('1fca01f9-f176-400c-863a-9352774e6568'), 'doctor_id': UUID('4a6be0ce-2710-4961-ba9d-bc21dc3ed3b3'), 'scheduled_at': datetime.datetime(2026, 3, 9, 4, 45, tzinfo=TzInfo(UTC)), 'appointment_number': 'APT-20260307-001', 'reason': 'Ortho related questions and concerns and need to understand the reason for doing this.', 'status': 'scheduled', 'id': UUID('8d81a6b7-b5fd-4bc1-894f-2b57f56f5930'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+[2026-03-07 10:37:30,998] [ERROR] fastapi_app - 'AppointmentCreate' object has no attribute 'date'
+[2026-03-07 10:39:25,971] [ERROR] fastapi_app - strptime() argument 1 must be str, not datetime.datetime
+[2026-03-07 10:58:41,844] [ERROR] fastapi_app - 'Asia/Kolkata' object cannot be interpreted as an integer
+[2026-03-07 11:01:20,684] [ERROR] fastapi_app - Not naive datetime (tzinfo is already set)
+[2026-03-07 11:04:05,353] [ERROR] fastapi_app - 'No time zone found with key Asia/Kolkata'
+[2026-03-07 11:06:25,484] [ERROR] fastapi_app - 'No time zone found with key Asia/Kolkata'
+[2026-03-07 11:06:32,083] [ERROR] fastapi_app - 'No time zone found with key Asia/Kolkata'
+[2026-03-07 11:11:36,933] [ERROR] fastapi_app - 'No time zone found with key Asia/Kolkata'
+[2026-03-10 11:33:32,916] [ERROR] fastapi_app - 'NoneType' object has no attribute 'isoformat'
+[2026-03-10 11:34:19,355] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-10 11:36:14,077] [ERROR] fastapi_app - 'NoneType' object has no attribute 'isoformat'
+[2026-03-10 11:37:21,103] [ERROR] fastapi_app - 'NoneType' object has no attribute 'isoformat'
+[2026-03-10 11:37:41,887] [ERROR] fastapi_app - 'NoneType' object has no attribute 'isoformat'
+[2026-03-10 11:40:07,386] [ERROR] fastapi_app - 'NoneType' object has no attribute 'isoformat'
+[2026-03-14 08:47:09,211] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-14 09:13:14,399] [INFO] fastapi_app - Vitals for 8e1027ed-268e-4033-b496-af0ed6e53a7d has been created
+[2026-03-14 09:16:08,153] [INFO] fastapi_app - Vitals for f6a0bc8a-a88a-4bf0-a353-d898083b6c46 has been created
+[2026-03-14 09:28:26,366] [INFO] fastapi_app - Vitals for c1ddafb7-7aab-45e5-aba9-fd6367510c21 has been created
+[2026-03-14 11:49:48,822] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-14 12:04:06,796] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:06,817] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:06,847] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:07,913] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:08,079] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:09,498] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:09,598] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:09,714] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:09,816] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:09,965] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:11,318] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:11,498] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:11,634] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:11,797] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:25,535] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:25,558] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:25,652] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:31,050] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:31,199] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:34,069] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:34,237] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:34,269] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:04:34,457] [ERROR] fastapi_app - name 'distinct' is not defined
+[2026-03-14 12:14:15,609] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-16 15:40:44,061] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-16 16:07:22,516] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-17 11:20:46,684] [ERROR] fastapi_app - (psycopg2.OperationalError) could not receive data from server: Software caused connection abort (0x00002745/10053)
+SSL SYSCALL error: Software caused connection abort (0x00002745/10053)
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-17 16:14:45,157] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-17 19:14:19,084] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-18 10:57:54,767] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-18 14:55:28,104] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-19 18:32:45,529] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT doctors.user_id AS doctors_user_id, doctors.name AS doctors_name, doctors.specialization AS doctors_specialization, doctors.department_id AS doctors_department_id, doctors.phone AS doctors_phone, doctors.email AS doctors_email, doctors.doctor_code AS doctors_doctor_code, doctors.is_active AS doctors_is_active, doctors.id AS doctors_id, doctors.created_at AS doctors_created_at, doctors.updated_at AS doctors_updated_at, doctors.deleted_at AS doctors_deleted_at, doctors.is_deleted AS doctors_is_deleted, doctors.created_by AS doctors_created_by, doctors.updated_by AS doctors_updated_by, doctors.deleted_by AS doctors_deleted_by 
+FROM doctors 
+ LIMIT %(param_1)s OFFSET %(param_2)s]
+[parameters: {'param_1': 30, 'param_2': 0}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-19 18:33:58,370] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-19 18:42:39,064] [INFO] fastapi_app - Doctor created successfully !!!!
+[2026-03-19 18:48:27,153] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-20 07:05:16,300] [INFO] fastapi_app - Vitals for bf215af2-69f4-4167-a908-2bcb18bb2a8b has been created
+[2026-03-20 07:10:02,744] [INFO] fastapi_app - Vitals for 5edb8529-ac91-44c8-968d-157290b3c741 has been created
+[2026-03-20 07:22:04,463] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-20 13:28:52,933] [ERROR] fastapi_app - (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_doctors_email"
+DETAIL:  Key (email)=() already exists.
+
+[SQL: INSERT INTO doctors (user_id, department_id, name, specialization, qualification, doctor_code, phone, email, consultation_fee, is_active, id, deleted_at, is_deleted, created_by, updated_by, deleted_by) VALUES (%(user_id)s::UUID, %(department_id)s::UUID, %(name)s, %(specialization)s, %(qualification)s, %(doctor_code)s, %(phone)s, %(email)s, %(consultation_fee)s, %(is_active)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID) RETURNING doctors.created_at, doctors.updated_at]
+[parameters: {'user_id': None, 'department_id': UUID('77ef3cf6-1ebc-485e-ac4e-4a1e8a0a0b84'), 'name': 'Dr. Koteswaro ', 'specialization': 'Ortho', 'qualification': None, 'doctor_code': None, 'phone': '999999999999', 'email': '', 'consultation_fee': None, 'is_active': True, 'id': UUID('c95c9ed4-c8cc-4769-9cf8-3a936ff3f861'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+[2026-03-20 20:00:36,503] [ERROR] fastapi_app - Object of type time is not JSON serializable
+[2026-03-20 20:05:33,309] [ERROR] fastapi_app - Object of type time is not JSON serializable
+[2026-03-20 20:06:40,845] [ERROR] fastapi_app - Object of type time is not JSON serializable
+[2026-03-20 20:09:45,334] [ERROR] fastapi_app - name 'time_type' is not defined
+[2026-03-20 20:11:01,342] [ERROR] fastapi_app - Object of type time is not JSON serializable
+[2026-03-20 20:49:52,082] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-20 21:14:19,644] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-20 21:19:46,346] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-20 21:35:41,488] [ERROR] fastapi_app - models.models.Vital() got multiple values for keyword argument 'measured_at'
+[2026-03-20 21:40:15,761] [ERROR] fastapi_app - name '_serialize_vital' is not defined
+[2026-03-20 21:40:55,360] [ERROR] fastapi_app - name '_serialize_vital' is not defined
+[2026-03-21 15:22:36,143] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-21 15:35:07,855] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-21 15:48:44,279] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(appointments.id) AS count_1 
+FROM appointments]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-21 20:54:44,269] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT appointments.patient_id AS appointments_patient_id, appointments.doctor_id AS appointments_doctor_id, appointments.scheduled_at AS appointments_scheduled_at, appointments.ended_at AS appointments_ended_at, appointments.appointment_number AS appointments_appointment_number, appointments.reason AS appointments_reason, appointments.notes AS appointments_notes, appointments.duration_minutes AS appointments_duration_minutes, appointments.status AS appointments_status, appointments.id AS appointments_id, appointments.created_at AS appointments_created_at, appointments.updated_at AS appointments_updated_at, appointments.deleted_at AS appointments_deleted_at, appointments.is_deleted AS appointments_is_deleted, appointments.created_by AS appointments_created_by, appointments.updated_by AS appointments_updated_by, appointments.deleted_by AS appointments_deleted_by 
+FROM appointments 
+WHERE CAST(appointments.scheduled_at AS DATE) = %(param_1)s) AS anon_1]
+[parameters: {'param_1': datetime.date(2026, 3, 21)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-21 21:00:20,134] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT appointments.patient_id AS appointments_patient_id, appointments.doctor_id AS appointments_doctor_id, appointments.scheduled_at AS appointments_scheduled_at, appointments.ended_at AS appointments_ended_at, appointments.appointment_number AS appointments_appointment_number, appointments.reason AS appointments_reason, appointments.notes AS appointments_notes, appointments.duration_minutes AS appointments_duration_minutes, appointments.status AS appointments_status, appointments.id AS appointments_id, appointments.created_at AS appointments_created_at, appointments.updated_at AS appointments_updated_at, appointments.deleted_at AS appointments_deleted_at, appointments.is_deleted AS appointments_is_deleted, appointments.created_by AS appointments_created_by, appointments.updated_by AS appointments_updated_by, appointments.deleted_by AS appointments_deleted_by 
+FROM appointments 
+WHERE CAST(appointments.scheduled_at AS DATE) = %(param_1)s) AS anon_1]
+[parameters: {'param_1': datetime.date(2026, 3, 21)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-22 10:05:20,637] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT medical_records.patient_id AS medical_records_patient_id, medical_records.doctor_id AS medical_records_doctor_id, medical_records.appointment_id AS medical_records_appointment_id, medical_records.diagnosis AS medical_records_diagnosis, medical_records.treatment AS medical_records_treatment, medical_records.notes AS medical_records_notes, medical_records.follow_up_date AS medical_records_follow_up_date, medical_records.id AS medical_records_id, medical_records.created_at AS medical_records_created_at, medical_records.updated_at AS medical_records_updated_at, medical_records.deleted_at AS medical_records_deleted_at, medical_records.is_deleted AS medical_records_is_deleted, medical_records.created_by AS medical_records_created_by, medical_records.updated_by AS medical_records_updated_by, medical_records.deleted_by AS medical_records_deleted_by 
+FROM medical_records 
+WHERE medical_records.patient_id = %(patient_id_1)s::UUID ORDER BY medical_records.created_at DESC) AS anon_1]
+[parameters: {'patient_id_1': '788a1706-3180-4a75-bdd9-d630874b4e70'}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-22 12:48:28,312] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT doctor_schedules.doctor_id AS doctor_schedules_doctor_id, doctor_schedules.day_of_week AS doctor_schedules_day_of_week, doctor_schedules.start_time AS doctor_schedules_start_time, doctor_schedules.end_time AS doctor_schedules_end_time, doctor_schedules.break_start AS doctor_schedules_break_start, doctor_schedules.break_end AS doctor_schedules_break_end, doctor_schedules.interval_minutes AS doctor_schedules_interval_minutes, doctor_schedules.max_patients AS doctor_schedules_max_patients, doctor_schedules.is_active AS doctor_schedules_is_active, doctor_schedules.id AS doctor_schedules_id, doctor_schedules.created_at AS doctor_schedules_created_at, doctor_schedules.updated_at AS doctor_schedules_updated_at, doctor_schedules.deleted_at AS doctor_schedules_deleted_at, doctor_schedules.is_deleted AS doctor_schedules_is_deleted, doctor_schedules.created_by AS doctor_schedules_created_by, doctor_schedules.updated_by AS doctor_schedules_updated_by, doctor_schedules.deleted_by AS doctor_schedules_deleted_by 
+FROM doctor_schedules 
+WHERE doctor_schedules.is_deleted = false) AS anon_1]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-22 13:34:14,575] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT appointments.patient_id AS appointments_patient_id, appointments.doctor_id AS appointments_doctor_id, appointments.scheduled_at AS appointments_scheduled_at, appointments.ended_at AS appointments_ended_at, appointments.appointment_number AS appointments_appointment_number, appointments.reason AS appointments_reason, appointments.notes AS appointments_notes, appointments.duration_minutes AS appointments_duration_minutes, appointments.status AS appointments_status, appointments.id AS appointments_id, appointments.created_at AS appointments_created_at, appointments.updated_at AS appointments_updated_at, appointments.deleted_at AS appointments_deleted_at, appointments.is_deleted AS appointments_is_deleted, appointments.created_by AS appointments_created_by, appointments.updated_by AS appointments_updated_by, appointments.deleted_by AS appointments_deleted_by 
+FROM appointments 
+WHERE CAST(appointments.scheduled_at AS DATE) = %(param_1)s AND appointments.is_deleted = false) AS anon_1]
+[parameters: {'param_1': datetime.date(2026, 3, 22)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-22 20:03:18,392] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT appointments.patient_id AS appointments_patient_id, appointments.doctor_id AS appointments_doctor_id, appointments.scheduled_at AS appointments_scheduled_at, appointments.ended_at AS appointments_ended_at, appointments.appointment_number AS appointments_appointment_number, appointments.reason AS appointments_reason, appointments.notes AS appointments_notes, appointments.duration_minutes AS appointments_duration_minutes, appointments.status AS appointments_status, appointments.id AS appointments_id, appointments.created_at AS appointments_created_at, appointments.updated_at AS appointments_updated_at, appointments.deleted_at AS appointments_deleted_at, appointments.is_deleted AS appointments_is_deleted, appointments.created_by AS appointments_created_by, appointments.updated_by AS appointments_updated_by, appointments.deleted_by AS appointments_deleted_by 
+FROM appointments 
+WHERE CAST(appointments.scheduled_at AS DATE) = %(param_1)s AND appointments.is_deleted = false) AS anon_1]
+[parameters: {'param_1': datetime.date(2026, 3, 22)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-23 15:32:41,536] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT doctors.user_id AS doctors_user_id, doctors.department_id AS doctors_department_id, doctors.name AS doctors_name, doctors.specialization AS doctors_specialization, doctors.qualification AS doctors_qualification, doctors.doctor_code AS doctors_doctor_code, doctors.phone AS doctors_phone, doctors.email AS doctors_email, doctors.consultation_fee AS doctors_consultation_fee, doctors.is_active AS doctors_is_active, doctors.id AS doctors_id, doctors.created_at AS doctors_created_at, doctors.updated_at AS doctors_updated_at, doctors.deleted_at AS doctors_deleted_at, doctors.is_deleted AS doctors_is_deleted, doctors.created_by AS doctors_created_by, doctors.updated_by AS doctors_updated_by, doctors.deleted_by AS doctors_deleted_by 
+FROM doctors 
+WHERE doctors.is_deleted = false) AS anon_1]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-23 17:37:51,742] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT appointments.patient_id AS appointments_patient_id, appointments.doctor_id AS appointments_doctor_id, appointments.scheduled_at AS appointments_scheduled_at, appointments.ended_at AS appointments_ended_at, appointments.appointment_number AS appointments_appointment_number, appointments.reason AS appointments_reason, appointments.notes AS appointments_notes, appointments.duration_minutes AS appointments_duration_minutes, appointments.status AS appointments_status, appointments.id AS appointments_id, appointments.created_at AS appointments_created_at, appointments.updated_at AS appointments_updated_at, appointments.deleted_at AS appointments_deleted_at, appointments.is_deleted AS appointments_is_deleted, appointments.created_by AS appointments_created_by, appointments.updated_by AS appointments_updated_by, appointments.deleted_by AS appointments_deleted_by 
+FROM appointments 
+WHERE CAST(appointments.scheduled_at AS DATE) = %(param_1)s AND appointments.is_deleted = false) AS anon_1]
+[parameters: {'param_1': datetime.date(2026, 3, 23)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-23 18:20:43,529] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(DISTINCT appointments.id) AS count_1 
+FROM appointments 
+WHERE appointments.is_deleted = false AND CAST(appointments.scheduled_at AS DATE) = %(param_1)s]
+[parameters: {'param_1': datetime.date(2026, 3, 23)}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-24 09:45:37,486] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL connection has been closed unexpectedly
+
+[SQL: SELECT count(*) AS count_1 
+FROM (SELECT doctor_schedules.doctor_id AS doctor_schedules_doctor_id, doctor_schedules.day_of_week AS doctor_schedules_day_of_week, doctor_schedules.start_time AS doctor_schedules_start_time, doctor_schedules.end_time AS doctor_schedules_end_time, doctor_schedules.break_start AS doctor_schedules_break_start, doctor_schedules.break_end AS doctor_schedules_break_end, doctor_schedules.interval_minutes AS doctor_schedules_interval_minutes, doctor_schedules.max_patients AS doctor_schedules_max_patients, doctor_schedules.is_active AS doctor_schedules_is_active, doctor_schedules.id AS doctor_schedules_id, doctor_schedules.created_at AS doctor_schedules_created_at, doctor_schedules.updated_at AS doctor_schedules_updated_at, doctor_schedules.deleted_at AS doctor_schedules_deleted_at, doctor_schedules.is_deleted AS doctor_schedules_is_deleted, doctor_schedules.created_by AS doctor_schedules_created_by, doctor_schedules.updated_by AS doctor_schedules_updated_by, doctor_schedules.deleted_by AS doctor_schedules_deleted_by 
+FROM doctor_schedules 
+WHERE doctor_schedules.is_deleted = false) AS anon_1]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-25 13:57:00,971] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: could not receive data from server: Software caused connection abort (0x00002745/10053)
+SSL SYSCALL error: Software caused connection abort (0x00002745/10053)
+
+[2026-03-25 14:08:24,285] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-25 15:53:23,004] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-25 15:53:23,036] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-25 16:13:14,376] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-25 16:30:33,512] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-25 17:55:28,049] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-25 17:55:28,274] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-25 18:04:03,553] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-03-25 18:35:37,251] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:35:39,078] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:35:41,201] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:01,964] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:08,658] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:09,762] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:15,193] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:22,029] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:37,655] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:38,378] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:39,115] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:40,361] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:44,449] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:45,341] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:46,518] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:47,179] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-25 18:36:47,863] [ERROR] fastapi_app - type object 'Appointment' has no attribute 'appo'
+[2026-03-30 11:49:52,258] [ERROR] fastapi_app - (psycopg2.OperationalError) SSL error: ssl/tls alert bad record mac
+
+[SQL: SELECT appointments.patient_id AS appointments_patient_id, appointments.doctor_id AS appointments_doctor_id, appointments.scheduled_at AS appointments_scheduled_at, appointments.ended_at AS appointments_ended_at, appointments.appointment_number AS appointments_appointment_number, appointments.type AS appointments_type, appointments.reason AS appointments_reason, appointments.notes AS appointments_notes, appointments.duration_minutes AS appointments_duration_minutes, appointments.status AS appointments_status, appointments.id AS appointments_id, appointments.created_at AS appointments_created_at, appointments.updated_at AS appointments_updated_at, appointments.deleted_at AS appointments_deleted_at, appointments.is_deleted AS appointments_is_deleted, appointments.created_by AS appointments_created_by, appointments.updated_by AS appointments_updated_by, appointments.deleted_by AS appointments_deleted_by, appointments.hospital_id AS appointments_hospital_id, patients_1.user_id AS patients_1_user_id, patients_1.patient_code AS patients_1_patient_code, patients_1.name AS patients_1_name, patients_1.date_of_birth AS patients_1_date_of_birth, patients_1.gender AS patients_1_gender, patients_1.blood_group AS patients_1_blood_group, patients_1.phone AS patients_1_phone, patients_1.emergency_contact AS patients_1_emergency_contact, patients_1.address AS patients_1_address, patients_1.allergies AS patients_1_allergies, patients_1.notes AS patients_1_notes, patients_1.is_active AS patients_1_is_active, patients_1.id AS patients_1_id, patients_1.created_at AS patients_1_created_at, patients_1.updated_at AS patients_1_updated_at, patients_1.deleted_at AS patients_1_deleted_at, patients_1.is_deleted AS patients_1_is_deleted, patients_1.created_by AS patients_1_created_by, patients_1.updated_by AS patients_1_updated_by, patients_1.deleted_by AS patients_1_deleted_by, patients_1.hospital_id AS patients_1_hospital_id, doctors_1.user_id AS doctors_1_user_id, doctors_1.department_id AS doctors_1_department_id, doctors_1.name AS doctors_1_name, doctors_1.specialization AS doctors_1_specialization, doctors_1.qualification AS doctors_1_qualification, doctors_1.doctor_code AS doctors_1_doctor_code, doctors_1.phone AS doctors_1_phone, doctors_1.email AS doctors_1_email, doctors_1.consultation_fee AS doctors_1_consultation_fee, doctors_1.is_active AS doctors_1_is_active, doctors_1.id AS doctors_1_id, doctors_1.created_at AS doctors_1_created_at, doctors_1.updated_at AS doctors_1_updated_at, doctors_1.deleted_at AS doctors_1_deleted_at, doctors_1.is_deleted AS doctors_1_is_deleted, doctors_1.created_by AS doctors_1_created_by, doctors_1.updated_by AS doctors_1_updated_by, doctors_1.deleted_by AS doctors_1_deleted_by, doctors_1.hospital_id AS doctors_1_hospital_id 
+FROM appointments LEFT OUTER JOIN patients AS patients_1 ON patients_1.id = appointments.patient_id LEFT OUTER JOIN doctors AS doctors_1 ON doctors_1.id = appointments.doctor_id 
+WHERE appointments.hospital_id = %(hospital_id_1)s::UUID AND appointments.is_deleted = false AND CAST(appointments.scheduled_at AS DATE) = %(param_1)s ORDER BY appointments.scheduled_at DESC 
+ LIMIT %(param_2)s OFFSET %(param_3)s]
+[parameters: {'hospital_id_1': UUID('7541456c-21bd-4c17-a5eb-86d753cea4b8'), 'param_1': datetime.date(2026, 3, 30), 'param_2': 8, 'param_3': 0}]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+[2026-03-30 13:03:41,482] [ERROR] fastapi_app - 404: Patient not found
+[2026-03-30 13:03:50,040] [ERROR] fastapi_app - 404: Patient not found
+[2026-03-30 16:26:56,834] [ERROR] fastapi_app - (psycopg2.errors.InvalidDatetimeFormat) invalid input syntax for type time: ""
+LINE 1: ...uid::UUID, 0, '09:00:00'::time, '17:00:00'::time, '', '', 15...
+                                                             ^
+
+[SQL: INSERT INTO doctor_schedules (doctor_id, day_of_week, start_time, end_time, break_start, break_end, interval_minutes, max_patients, is_active, id, deleted_at, is_deleted, created_by, updated_by, deleted_by, hospital_id) VALUES (%(doctor_id)s::UUID, %(day_of_week)s, %(start_time)s, %(end_time)s, %(break_start)s, %(break_end)s, %(interval_minutes)s, %(max_patients)s, %(is_active)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID, %(hospital_id)s::UUID) RETURNING doctor_schedules.created_at, doctor_schedules.updated_at]
+[parameters: {'doctor_id': UUID('0b3345d4-26cd-463b-a5fb-f07310e3bd94'), 'day_of_week': 0, 'start_time': datetime.time(9, 0), 'end_time': datetime.time(17, 0), 'break_start': '', 'break_end': '', 'interval_minutes': 15, 'max_patients': 50, 'is_active': True, 'id': UUID('de5c4034-c228-4e08-bc4d-64fa37164598'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None, 'hospital_id': UUID('2e39677f-4574-4f44-a8a7-6e08fa00eb7c')}]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)
+[2026-03-31 14:49:15,738] [ERROR] fastapi_app - (psycopg2.errors.StringDataRightTruncation) value too long for type character varying(500)
+
+[SQL: INSERT INTO appointments (patient_id, doctor_id, scheduled_at, ended_at, appointment_number, type, reason, notes, duration_minutes, status, id, deleted_at, is_deleted, created_by, updated_by, deleted_by, hospital_id) VALUES (%(patient_id)s::UUID, %(doctor_id)s::UUID, %(scheduled_at)s, %(ended_at)s, %(appointment_number)s, %(type)s, %(reason)s, %(notes)s, %(duration_minutes)s, %(status)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID, %(hospital_id)s::UUID) RETURNING appointments.created_at, appointments.updated_at]
+[parameters: {'patient_id': UUID('de8de553-d85d-4635-8b06-a3e458ef54d5'), 'doctor_id': UUID('0b3345d4-26cd-463b-a5fb-f07310e3bd94'), 'scheduled_at': datetime.datetime(2026, 3, 31, 9, 30, tzinfo=datetime.timezone.utc), 'ended_at': None, 'appointment_number': 'APT310320260000006', 'type': 'in_person', 'reason': 'testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testi ... (310 characters truncated) ... ting testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing ', 'notes': None, 'duration_minutes': None, 'status': 'scheduled', 'id': UUID('4da543c4-9f3a-4806-a4f9-4346cb3c0b5e'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None, 'hospital_id': UUID('2e39677f-4574-4f44-a8a7-6e08fa00eb7c')}]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)
+[2026-03-31 14:49:26,255] [ERROR] fastapi_app - (psycopg2.errors.StringDataRightTruncation) value too long for type character varying(500)
+
+[SQL: INSERT INTO appointments (patient_id, doctor_id, scheduled_at, ended_at, appointment_number, type, reason, notes, duration_minutes, status, id, deleted_at, is_deleted, created_by, updated_by, deleted_by, hospital_id) VALUES (%(patient_id)s::UUID, %(doctor_id)s::UUID, %(scheduled_at)s, %(ended_at)s, %(appointment_number)s, %(type)s, %(reason)s, %(notes)s, %(duration_minutes)s, %(status)s, %(id)s::UUID, %(deleted_at)s, %(is_deleted)s, %(created_by)s::UUID, %(updated_by)s::UUID, %(deleted_by)s::UUID, %(hospital_id)s::UUID) RETURNING appointments.created_at, appointments.updated_at]
+[parameters: {'patient_id': UUID('de8de553-d85d-4635-8b06-a3e458ef54d5'), 'doctor_id': UUID('0b3345d4-26cd-463b-a5fb-f07310e3bd94'), 'scheduled_at': datetime.datetime(2026, 3, 31, 9, 30, tzinfo=datetime.timezone.utc), 'ended_at': None, 'appointment_number': 'APT310320260000007', 'type': 'in_person', 'reason': 'testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testi ... (310 characters truncated) ... ting testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing testing ', 'notes': None, 'duration_minutes': None, 'status': 'scheduled', 'id': UUID('e4617862-7fc2-4527-9c93-6098a7edda79'), 'deleted_at': None, 'is_deleted': False, 'created_by': None, 'updated_by': None, 'deleted_by': None, 'hospital_id': UUID('2e39677f-4574-4f44-a8a7-6e08fa00eb7c')}]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)
+[2026-03-31 18:23:08,061] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: SSL connection has been closed unexpectedly
+
+[2026-04-01 09:47:54,341] [ERROR] sqlalchemy.pool.impl.QueuePool - Exception during reset or similar
+Traceback (most recent call last):
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 985, in _finalize_fairy
+    fairy._reset(
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\pool\base.py", line 1433, in _reset
+    pool._dialect.do_rollback(self)
+  File "C:\Users\2078789\OneDrive - Cognizant\Desktop\learnings\akshat\akshat-venv\Lib\site-packages\sqlalchemy\engine\default.py", line 712, in do_rollback
+    dbapi_connection.rollback()
+psycopg2.OperationalError: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+
